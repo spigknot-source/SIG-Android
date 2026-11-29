@@ -110,6 +110,13 @@ object WhisperLabDrive {
      *  - serialToSet/kToSet: -1 = DEFAULT, 0/1 e >=0 = valor pedido;
      *  - dump*: espelho EXATO do que o config() do lab aplicou. */
     @Volatile var audioCtxWindowToSet: Long = 0L
+    /** R06b — BRAÇO DE CONTROLE do `audio_ctx` proporcional à janela.
+     *  `false` (default) = o live pede `win=window;win_samples=<amostras>`;
+     *  `true` = o pedido segue `win=default` (audio_ctx 0 = 30 s fixos, o
+     *  comportamento medido na R05). Existe para a comparação A/B no MESMO
+     *  binário e no MESMO dia: sem ele, "antes" e "depois" seriam builds
+     *  diferentes. O produto nunca liga isto. */
+    @Volatile var audioCtxWindowOff: Boolean = false
     @Volatile var submitMbToSet: Int = 0
     @Volatile var serialToSet: Int = -1
     @Volatile var kToSet: Int = -1
@@ -288,6 +295,11 @@ object WhisperLabDrive {
         stopAfterOuvindoMs = -1L
         beamToSet = null; bestOfToSet = null; vadToSet = null
         threadsToSet = 0
+        // R06b — sem herança entre células: o braço de controle do audio_ctx
+        // não pode vazar para a célula seguinte.
+        audioCtxWindowOff = false
+        audioCtxToSet = 0
+        audioCtxWindowToSet = 0L
         audioCtxToSet = 0
         audioCtxWindowToSet = 0L
         submitMbToSet = 0

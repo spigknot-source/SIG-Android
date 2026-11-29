@@ -186,7 +186,8 @@ class WhisperOrtGenerationContractTest {
     @Test
     fun `cancel conhecido nao executa encoder`() {
         val backend = RawBackend(listOf(logits(65 to 5f)))
-        val result = generator().generate(backend, FloatArray(128 * 3000)) { true }
+        // R02: nomear `isCancelled` (trailing ligaria em `onPartialText`).
+        val result = generator().generate(backend, FloatArray(128 * 3000), isCancelled = { true })
         assertEquals(WhisperOrtStopReason.CANCELLED, result.stopReason)
         assertEquals(0, backend.encodeCalls)
         assertEquals("", result.text)

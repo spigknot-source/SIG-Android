@@ -100,6 +100,21 @@ class PlannedWindow(
     val sampleCount: Int get() = pcm.size / 2
 }
 
+/** R03/Frente B — retrato READ-ONLY do segmento de fala aberto (para prévia
+ * *latest-only* fora do spool). `pcm` é cópia dos últimos até
+ * `maxAudioSamples` do trecho aberto `[openStartSample, snapshotEndSample)`;
+ * `pcmStartSample` é a amostra absoluta onde `pcm` começa. O recorte nunca
+ * toca no estado do planejador (ver [LiveVadSegmenter.openSpeechSnapshot]). */
+data class LiveOpenSpeechSnapshot(
+    val openStartSample: Long,
+    val snapshotEndSample: Long,
+    val lastSpeechEndSample: Long,
+    val quietRunMs: Long,
+    val remainingToMaxMs: Long,
+    val pcm: ByteArray,
+    val pcmStartSample: Long,
+)
+
 /** R7/E3 — planejador de janelas do caminho ao vivo (troca o corte fixo por
  * política própria: VAD). Consome PCM ACEITO e devolve janelas; o que não vira
  * janela é contado (silêncio) — nada some sem número. */
@@ -121,6 +136,21 @@ interface LiveWindowPlanner {
 
     /** Estatística do plano para o terminal/evidência. */
     fun stats(): LivePlanStats
+
+    /**
+     * R03/Frente B — retrato READ-ONLY do segmento aberto para prévia
+     * especulativa (default: sem suporte → `null`). Implementação NÃO pode
+     * modificar `bufBytes`, `bufStart`, `pos`, `frameCursor`,
+     * `nextWindowFloor`, `inSpeech` nem qualquer campo de `LivePlanStats`.
+     */
+    fun openSpeechSnapshot(maxAudioSamples: Int): LiveOpenSpeechSnapshot? = null
+
+    /**
+     * R03/Frente B — `true` quando há segmento de fala aberto (para o worker
+     * decidir entre `wait()` e `wait(250ms)` sem tempestade de `notifyAll`).
+     * Default: sem suporte → `false`.
+     */
+    fun isInSpeech(): Boolean = false
 }
 
 data class LivePlanStats(
@@ -331,6 +361,51 @@ class LiveVadSegmenter @JvmOverloads constructor(
         uncertainSamples = uncertainSamples,
         firstCuts = firstCuts,
     )
+
+    override fun isInSpeech(): Boolean = inSpeech
+
+    /**
+     * R03/Frente B — retrato READ-ONLY do segmento aberto.
+     *
+     * `null` se `!inSpeech || coreStart < 0 || pos <= coreStart`. Senão
+     * devolve cópia dos últimos `min(pos - coreStart, maxAudioSamples)`
+     * samples (ex.: até 8 s de fala aberta), sem modificar `bufBytes`,
+     * `bufStart`, `pos`, `frameCursor`, `nextWindowFloor`, `inSpeech` nem
+     * qualquer campo de `LivePlanStats`.
+     */
+    override fun openSpeechSnapshot(maxAudioSamples: Int): LiveOpenSpeechSnapshot? {
+        if (!inSpeech) return null
+        val start = coreStart
+        if (start < 0L) return null
+        val end = pos
+        if (end <= start) return null
+        val cap = maxAudioSamples.coerceAtLeast(0)
+        if (cap <= 0) return null
+        val openSamples = end - start
+        val takeSamples = minOf(openSamples, cap.toLong())
+        if (takeSamples <= 0L) return null
+        val pcmStart = end - takeSamples
+        // O segmento aberto está em [bufStart, bufStart + bufBytes/2).
+        // Se o início já foi podado (não deveria para segmento aberto),
+        // prende ao que resta em RAM em vez de ler fora do buffer.
+        val availStart = maxOf(pcmStart, bufStart)
+        val availSamples = (end - availStart).coerceAtLeast(0L)
+        if (availSamples <= 0L) return null
+        val copySamples = minOf(availSamples, takeSamples).toInt()
+        val srcOff = ((availStart - bufStart) * 2L).toInt()
+        val pcm = ByteArray(copySamples * 2)
+        System.arraycopy(buf, srcOff, pcm, 0, pcm.size)
+        val remaining = (effectiveMaxSegmentSamples().toLong() - openSamples).coerceAtLeast(0L)
+        return LiveOpenSpeechSnapshot(
+            openStartSample = start,
+            snapshotEndSample = end,
+            lastSpeechEndSample = lastSpeechEnd,
+            quietRunMs = quietRun * 20L,
+            remainingToMaxMs = remaining * 1000L / sr.coerceAtLeast(1),
+            pcm = pcm,
+            pcmStartSample = availStart,
+        )
+    }
 
     // ------------------------------------------------------------------ internos
 

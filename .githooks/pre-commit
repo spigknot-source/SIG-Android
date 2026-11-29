@@ -24,4 +24,5 @@ exec "$power_shell" \
     -File "$root/scripts/validate-agent-harness.ps1" \
     -Staged \
     -RunAndroidGates \
+    -AffectedOnly \
     -Quiet

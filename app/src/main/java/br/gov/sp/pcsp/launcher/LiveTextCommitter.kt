@@ -1,6 +1,8 @@
 package br.gov.sp.pcsp.launcher
 
 import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * R6/D2 + R7/E2 + R8/B — COMMIT DE TEXTO do caminho ao vivo com janela+contexto
@@ -262,16 +264,24 @@ class LiveTextCommitter @JvmOverloads constructor(
          *  (rejeitado tipado; hipótese/PCM preservados). Nunca "tempo real
          *  confirmado" e nunca clampado em silêncio. */
         val promotedRepairInvalidEvidence: Int = 0,
+        /**
+         * O1-R3/B2 (`DEF-WCPP-011`) — regiões retidas que estavam ATRÁS do
+         * prefixo `COMMITTED`: o reparo foi recusado/drenado sem inserção para
+         * não reescrever o confirmado. Não é "resolvida": o texto pendente saiu
+         * do meio (o confirmado é a melhor fonte).
+         */
+        val rejectedCommittedProtected: Int = 0,
     ) {
         val totalResolved: Int get() = resolvedConfirmed + resolvedByRepair
         val uncertain: Int get() = promotedUnconfirmed
-        val integral: Boolean get() = promotedUnconfirmed == 0
+        val integral: Boolean get() = promotedUnconfirmed == 0 && rejectedCommittedProtected == 0
         fun summary(): String =
             "resolvidas=$totalResolved(conf=$resolvedConfirmed,repair=$resolvedByRepair)" +
                 " promovidas_sem_confirmacao=$promotedUnconfirmed(palavras=$promotedUnconfirmedWords;" +
                 " reparo_parcial=$promotedRepairPartial, reparo_falho=$promotedRepairFailed," +
                 " reparo_tempo_invalido=$promotedRepairInvalidEvidence," +
-                " audio_ausente=$promotedAudioMissing, sem_reparo=$promotedNoRepair)"
+                " audio_ausente=$promotedAudioMissing, sem_reparo=$promotedNoRepair)" +
+                " recusadas_committed=$rejectedCommittedProtected"
     }
 
     private val lock = Any()
@@ -290,6 +300,12 @@ class LiveTextCommitter @JvmOverloads constructor(
     private var repairAttemptsTotal = 0
     private var nextRegionId = 1L
 
+    /**
+     * O1-R3/B2 (`DEF-WCPP-011`) — regiões que NÃO foram adotadas/drenadas por
+     * estarem atrás do prefixo `COMMITTED` (o prefixo confirmado é intocável).
+     */
+    private var repairCommittedProtectedTotal = 0
+
     fun reset() = synchronized(lock) {
         timeline.clear()
         finalized = false
@@ -302,6 +318,7 @@ class LiveTextCommitter @JvmOverloads constructor(
         repairedTotal = 0
         repairFailedTotal = 0
         repairInvalidEvidenceTotal = 0
+        repairCommittedProtectedTotal = 0
         repairAttemptsTotal = 0
         nextRegionId = 1L
     }
@@ -317,10 +334,12 @@ class LiveTextCommitter @JvmOverloads constructor(
     fun regionOutcome(): RegionOutcome = synchronized(lock) {
         var rc = 0; var rr = 0; var pu = 0; var pw = 0
         var pPartial = 0; var pFailed = 0; var pAudio = 0; var pNone = 0; var pInvalid = 0
+        var rejeitadasCommitted = 0
         for (b in timeline) {
             when (b.outcome) {
                 OUTCOME_RESOLVED_CONFIRMED -> rc++
                 OUTCOME_RESOLVED_BY_REPAIR -> rr++
+                OUTCOME_REJECTED_COMMITTED -> rejeitadasCommitted++
                 OUTCOME_PROMOTED_UNCONFIRMED -> {
                     pu++
                     pw += b.outcomeWords
@@ -334,7 +353,7 @@ class LiveTextCommitter @JvmOverloads constructor(
                 }
             }
         }
-        RegionOutcome(rc, rr, pu, pw, pPartial, pFailed, pAudio, pNone, pInvalid)
+        RegionOutcome(rc, rr, pu, pw, pPartial, pFailed, pAudio, pNone, pInvalid, rejeitadasCommitted)
     }
 
     /** R9/D2: grava o estado FINAL de uma região (o bloco permanece na timeline). */
@@ -389,6 +408,9 @@ class LiveTextCommitter @JvmOverloads constructor(
     /** R10/E1: reparos recusados por evidência de tempo inválida. */
     fun repairInvalidEvidenceCount(): Int = synchronized(lock) { repairInvalidEvidenceTotal }
 
+    /** O1-R3/B2: reparos/drenos recusados por estarem atrás do `COMMITTED`. */
+    fun repairCommittedProtectedCount(): Int = synchronized(lock) { repairCommittedProtectedTotal }
+
     /** Texto para publicar AGORA no terminal (estável + cauda; retidas ficam
      * fora até resolverem/terminal — nunca publicadas como certas). */
     fun displayText(): String = synchronized(lock) {
@@ -404,6 +426,45 @@ class LiveTextCommitter @JvmOverloads constructor(
     }
 
     /**
+     * R04/Frente A — separação atômica `committed` × `reviewable` na MESMA
+     * ordem exata de [displayText] (ignorando `STATE_HELD`).
+     *
+     * Todas as palavras `STATE_COMMITTED` contínuas do início até antes da
+     * primeira palavra `STATE_REVIEWABLE` formam `committed`; as demais
+     * palavras visíveis a partir da primeira `STATE_REVIEWABLE` formam
+     * `reviewable`. Invariante: `committed` + `' '` + `reviewable` (quando
+     * ambos não vazios) é idêntico a [displayText] em todos os estados
+     * (`onWindow`, `completeRepair`, `finalize`, `cancel`). Após [finalize]
+     * ou [cancel], `reviewable` é sempre `""`.
+     */
+    data class DisplayParts(val committed: String, val reviewable: String)
+
+    fun displayParts(): DisplayParts = synchronized(lock) {
+        val committedOut = StringBuilder()
+        val reviewableOut = StringBuilder()
+        var seenReviewable = false
+        for (b in timeline) {
+            for (w in b.words) {
+                if (w.state == STATE_HELD) continue
+                if (w.state == STATE_REVIEWABLE) seenReviewable = true
+                if (!seenReviewable) {
+                    if (committedOut.isNotEmpty()) committedOut.append(' ')
+                    committedOut.append(w.word)
+                } else {
+                    if (reviewableOut.isNotEmpty()) reviewableOut.append(' ')
+                    reviewableOut.append(w.word)
+                    // Palavras COMMITTED após a primeira REVIEWABLE (não
+                    // esperado no fluxo normal, mas possível após reparo
+                    // parcial) pertencem ao sufixo revisável por definição.
+                }
+            }
+        }
+        // Se a primeira palavra visível já é REVIEWABLE, committed fica "".
+        // Se não há REVIEWABLE, reviewable fica "" (inclui pós-finalize/cancel).
+        DisplayParts(committedOut.toString(), reviewableOut.toString())
+    }
+
+    /**
      * Terminal NORMAL (stop/EOF/fim de fonte): drena a cauda revisável e as
      * regiões retidas UMA vez (resolução ORDENADA, no lugar). Idempotente.
      */
@@ -411,13 +472,27 @@ class LiveTextCommitter @JvmOverloads constructor(
         if (finalized) return CommitInfo(-1, 0, 0, stateCountLocked(STATE_COMMITTED), "finalize")
         finalized = true
         val added = stateCountLocked(STATE_REVIEWABLE)
+        // O1-R3/B2 (`DEF-WCPP-011`) — a proteção do prefixo é decidida ANTES de
+        // promover a cauda revisável: no instante do terminal o que era
+        // revisável AINDA NÃO é confirmado, então a região retida à frente dele
+        // é publicável (R8B-5: a palavra "b" não pode ser descartada). O que já
+        // era `COMMITTED` continua intocável.
+        val protegidas = heldBlocksLocked().filter { atrasDoConfirmadoLocked(it) }
+        // O1-R5 (DEF-WCPP-016) — captura lab-only da timeline antes/depois.
+        // `CommitCapture` é no-op com a captura desligada (produção).
+        snapshotFinalizeLocked("finalize_antes", protegidas)
         promoteReviewableLocked()
         var regions = 0
         var unresolved = 0
         for (b in heldBlocksLocked()) {
             val hadPending = b.words.any { it.state == STATE_HELD }
-            val kept = drainHeldOrderedLocked(b)
-            if (kept > 0) {
+            val protegida = protegidas.any { it === b }
+            val kept = drainHeldOrderedLocked(b, protegida)
+            if (protegida) {
+                // O1-R3/B2 — região atrás do prefixo confirmado: NÃO foi
+                // promovida nem resolvida; o texto pendente saiu do meio.
+                markOutcomeLocked(b, OUTCOME_REJECTED_COMMITTED)
+            } else if (kept > 0) {
                 unresolved++
                 // R9/D2: promovida ao texto SEM confirmação de janela/reparo.
                 markOutcomeLocked(b, OUTCOME_PROMOTED_UNCONFIRMED, kept)
@@ -428,6 +503,7 @@ class LiveTextCommitter @JvmOverloads constructor(
             }
             regions++
         }
+        snapshotFinalizeLocked("finalize_depois", protegidas)
         val align = if (regions == 0) "finalize" else "finalize+retidas:$regions"
         return CommitInfo(
             -1, added, 0, stateCountLocked(STATE_COMMITTED), align,
@@ -439,9 +515,62 @@ class LiveTextCommitter @JvmOverloads constructor(
     }
 
     /**
-     * CANCEL: nada mais é commitado; cauda revisável e hipóteses retidas NÃO
-     * são publicadas (evita lixo como final). O comprometido permanece.
+     * O1-R5 (DEF-WCPP-016): fotografia lab-only da timeline na fronteira do
+     * finalize, antes e depois do dreno. So grava com a captura ligada.
      */
+    private fun snapshotFinalizeLocked(tag: String, protegidas: Collection<Blk>) {
+        if (!CommitCapture.ativa) return
+        val arr = JSONArray()
+        var pos = 0
+        for (b in timeline) {
+            val o = JSONObject()
+            o.put("pos", pos++)
+            o.put("region", b.regionId)
+            o.put("win", b.windowIndex)
+            o.put("r_start", b.regionStart)
+            o.put("r_end", b.regionEnd)
+            o.put("repair", repairNameLocked(b.repairState))
+            o.put("outcome", b.outcome)
+            o.put("protegida", protegidas.any { it === b })
+            val ws = JSONArray()
+            for (w in b.words) {
+                val wo = JSONObject()
+                wo.put("w", w.word)
+                wo.put(
+                    "s",
+                    when (w.state) {
+                        STATE_COMMITTED -> "C"
+                        STATE_REVIEWABLE -> "R"
+                        else -> "H"
+                    },
+                )
+                ws.put(wo)
+            }
+            o.put("words", ws)
+            arr.put(o)
+        }
+        CommitCapture.write(
+            mapOf(
+                "ev" to "timeline",
+                "fase" to tag,
+                "gen" to currentGeneration,
+                "blocos" to arr,
+            ),
+        )
+    }
+
+    private fun repairNameLocked(st: Int): String = when (st) {
+        REPAIR_NONE -> "NONE"
+        REPAIR_REQUESTED -> "REQUESTED"
+        REPAIR_COMPLETED -> "COMPLETED"
+        REPAIR_FAILED -> "FAILED"
+        REPAIR_NO_AUDIO -> "NO_AUDIO"
+        REPAIR_INVALID_EVIDENCE -> "INVALID_EVIDENCE"
+        REPAIR_COMMITTED_PROTECTED -> "COMMITTED_PROTECTED"
+        else -> "Q$st"
+    }
+
+    /** CANCEL: congela o confirmado; cauda revisavel e retidas sao descartadas. */
     fun cancel() = synchronized(lock) {
         cancelled = true
         val it = timeline.iterator()
@@ -929,6 +1058,29 @@ class LiveTextCommitter @JvmOverloads constructor(
                 ?: return false
             val regionWords = b.words.filter { it.state == STATE_HELD }
             if (regionWords.isEmpty()) return false
+            // O1-R3/B2 (`DEF-WCPP-011`) — reparo que ALCANÇA texto já COMMITTED
+            // é REJEITADO: adotá-lo inseriria palavras antes do prefixo
+            // confirmado (a cadeia COMMITTED só cresce por sufixo).
+            if (atrasDoConfirmadoLocked(b)) {
+                b.repairState = REPAIR_COMMITTED_PROTECTED
+                repairCommittedProtectedTotal++
+                b.pcm = null
+                if (CommitCapture.ativa) {
+                    CommitCapture.write(
+                        mapOf(
+                            "ev" to "repair",
+                            "gen" to currentGeneration,
+                            "idx" to b.windowIndex,
+                            "t1" to b.regionStart,
+                            "t2" to b.regionEnd,
+                            "ok" to false,
+                            "fase" to "committed_protegido",
+                            "regiao" to b.regionId
+                        )
+                    )
+                }
+                return false
+            }
             val repairWords = splitWords(text)
             if (repairWords.isEmpty()) {
                 b.repairState = REPAIR_FAILED
@@ -1119,6 +1271,37 @@ class LiveTextCommitter @JvmOverloads constructor(
         val out = ArrayList<Blk>()
         for (b in timeline) if (b.words.any { it.state == STATE_HELD }) out.add(b)
         return out
+    }
+
+    /**
+     * O1-R3/B2 (`DEF-WCPP-011`) — a região [b] está ATRÁS de texto já
+     * `COMMITTED`?
+     *
+     * A cadeia confirmada é publicada na ordem da `timeline`. Publicar (ou
+     * drenar) palavras de um bloco que tem palavras `COMMITTED` DEPOIS dele
+     * insere texto NO MEIO do prefixo já confirmado: o `committed_end` medido
+     * nas amostras do render muda e o defeito `committed_reescritas>0`
+     * reaparece (T04 47/95; T10-R2 `v-tiny-vk-c5` = 3). Nesses casos o reparo é
+     * RECUSADO tipado (nada é adotado) e o dreno não insere nada.
+     */
+    private fun atrasDoConfirmadoLocked(b: Blk): Boolean {
+        var depois = false
+        for (t in timeline) {
+            if (t === b) {
+                depois = true
+                // Palavra COMMITTED depois de uma HELD no MESMO bloco também
+                // protege o prefixo (inserção seria antes dela).
+                var viuHeld = false
+                for (w in t.words) {
+                    if (w.state == STATE_HELD) viuHeld = true
+                    else if (viuHeld && w.state == STATE_COMMITTED) return true
+                }
+                continue
+            }
+            if (!depois) continue
+            if (t.words.any { it.state == STATE_COMMITTED }) return true
+        }
+        return false
     }
 
     private fun stateCountLocked(state: Int): Int {
@@ -1402,13 +1585,24 @@ class LiveTextCommitter @JvmOverloads constructor(
         uniqueStart: Long,
         uniqueEnd: Long,
     ) {
-        val blk = Blk(windowIndex, ArrayList(words))
+        // O1-R5 (`DEF-WCPP-016`): a mesma ocorrência não pode ser retida duas
+        // vezes. A classificação já retém os conflitos (`holdRegionForWords`)
+        // e o prefixo sem prova retém a cabeça da janela: quando os dois
+        // cobrem as MESMAS palavras, os mesmos objetos seriam donos de duas
+        // regiões — no `finalize()`, o primeiro dreno move as palavras para o
+        // FIM e o segundo as encontra já `COMMITTED` (`pending` vazio, retorno
+        // 0) mas ainda marca `REJECTED`, deixando o texto TAMBÉM no meio da
+        // `timeline` (reescrita do prefixo). Palavras já retidas seguem na
+        // região dona; só o restante abre região própria (nada some: R8B-5).
+        val fresh = words.filter { it.state != STATE_HELD }
+        if (fresh.isEmpty()) return
+        val blk = Blk(windowIndex, ArrayList(fresh))
         blk.regionId = nextRegionId++
-        for (w in words) {
+        for (w in fresh) {
             w.state = STATE_HELD
             w.blk = blk
         }
-        attachRegionLocked(blk, words, windowOpt, ws, uniqueStart, uniqueEnd)
+        attachRegionLocked(blk, fresh, windowOpt, ws, uniqueStart, uniqueEnd)
         timeline.add(blk)
         enforceHeldLimitsLocked()
     }
@@ -1542,8 +1736,13 @@ class LiveTextCommitter @JvmOverloads constructor(
             val blocks = heldBlocksLocked()
             if (blocks.size <= maxHeldHypotheses && stateCountLocked(STATE_HELD) <= maxHeldWords) break
             val oldest = blocks.firstOrNull() ?: break
-            val kept = drainHeldOrderedLocked(oldest)
-            if (kept > 0) {
+            // Fechamento no MEIO do job: a proteção é a do estado corrente (nada
+            // foi promovido aqui) — O1-R3/B2.
+            val protegida = atrasDoConfirmadoLocked(oldest)
+            val kept = drainHeldOrderedLocked(oldest, protegida)
+            if (protegida) {
+                markOutcomeLocked(oldest, OUTCOME_REJECTED_COMMITTED)
+            } else if (kept > 0) {
                 // R9/D2: fechamento por LIMITE de retenção = promovida sem
                 // confirmação (estado distinto de resolvida).
                 markOutcomeLocked(oldest, OUTCOME_PROMOTED_UNCONFIRMED, kept)
@@ -1561,10 +1760,33 @@ class LiveTextCommitter @JvmOverloads constructor(
      * vocabulário/contagem global: palavra igual em OUTRA ocorrência fica.
      * Devolve quantas palavras pendentes permaneceram (0 = resolvida).
      */
-    private fun drainHeldOrderedLocked(b: Blk): Int {
+    private fun drainHeldOrderedLocked(b: Blk, protegida: Boolean): Int {
         val visible = visibleWordsLocked().filter { it.blk !== b }
         val pending = b.words.filter { it.state == STATE_HELD }
         if (pending.isEmpty()) return 0
+        // O1-R3/B2 (`DEF-WCPP-011`) — DRENO de região atrás do prefixo
+        // CONFIRMADO: inserir aqui reescreveria o `committed_end`. A hipótese é
+        // RECORTADA para a região ABERTA: as palavras pendentes vão para o FIM
+        // do texto (nada some — regra histórica "nunca perder texto") e o
+        // prefixo confirmado fica intacto. A região fecha TIPADA.
+        if (protegida) {
+            b.repairState = REPAIR_COMMITTED_PROTECTED
+            repairCommittedProtectedTotal++
+            val pendentes = b.words.filter { it.state == STATE_HELD }
+            b.words.removeAll { it.state == STATE_HELD }
+            b.pcm = null
+            if (pendentes.isNotEmpty()) {
+                val cauda = Blk(b.windowIndex, ArrayList(pendentes))
+                cauda.regionId = nextRegionId++
+                for (w in pendentes) {
+                    w.state = STATE_COMMITTED
+                    w.blk = cauda
+                }
+                // Sem OUTCOME próprio: é a MESMA região, recortada para o fim.
+                timeline.add(cauda)
+            }
+            return pendentes.size
+        }
         val keep = mergeAlignedLocked(pending, visible)
         val keepSet = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<W, Boolean>())
         keepSet.addAll(keep)
@@ -1884,11 +2106,26 @@ class LiveTextCommitter @JvmOverloads constructor(
         /** R10/E1: reparo recusado por evidência de tempo inválida (tipado). */
         private const val REPAIR_INVALID_EVIDENCE = 5
 
+        /**
+         * O1-R3/B2 (`DEF-WCPP-011`) — a região retida está ATRÁS do texto já
+         * `COMMITTED`: adotá-la (ou drená-la) inseriria palavras ANTES do
+         * prefixo confirmado e trocaria o `committed_end` do render. Estado
+         * TIPADO: nada é inserido, nada é adotado; o texto do reparo é
+         * descartado e as palavras pendentes saem do meio do texto.
+         */
+        private const val REPAIR_COMMITTED_PROTECTED = 6
+
         /** R9/D2: estados FINAIS tipados de região (distintos, nunca "resolvido" mudo). */
         private const val OUTCOME_NONE = 0
         private const val OUTCOME_RESOLVED_CONFIRMED = 1
         private const val OUTCOME_RESOLVED_BY_REPAIR = 2
         private const val OUTCOME_PROMOTED_UNCONFIRMED = 3
+
+        /**
+         * O1-R3/B2 — região retida que NÃO pôde ser publicada porque estava
+         * atrás do prefixo `COMMITTED` (o prefixo confirmado é intocável).
+         */
+        private const val OUTCOME_REJECTED_COMMITTED = 4
 
         /** Tolerância de arredondamento dos tempos do JNI (ms). */
         private const val TIME_SLACK_MS = 100L

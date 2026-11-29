@@ -103,11 +103,26 @@ class WhisperOrtGenerator(
      *
      * [isCancelled] é consultado ANTES do encoder e entre tokens: cancelamento
      * nunca inventa texto e nunca paga compute já sabidamente indesejado.
+     *
+     * R02/Frente B — [onPartialText] (default `null`): callback opcional de
+     * parcial intra-decode, invocado no laço greedy com o prefixo de texto
+     * decodificado até aqui (timestamps/especiais ignorados via `decode` com
+     * `skipSpecial`). Throttle mínimo de ~200 ms via [clock] e só quando o
+     * texto não vazio MUDOU. Garantias: (a) se `isCancelled()` for true, nunca
+     * emite; (b) exceção do callback ou falha de decode nunca corrompem o
+     * resultado final; (c) quando `null`, zero alocação/decodificação extra no
+     * hot loop (o ramo nem é avaliado).
+     *
+     * AVISO de chamada: [onPartialText] é o último parâmetro lambda — um
+     * trailing lambda (`generate(b, m) { ... }`) liga NELE (e é descartado),
+     * não em [isCancelled]. Chamadores com cancelamento DEVEM nomear:
+     * `generate(b, m, isCancelled = { ... })`.
      */
     fun generate(
         backend: WhisperOrtBackend,
         logMel: FloatArray,
         isCancelled: () -> Boolean = { false },
+        onPartialText: ((String) -> Unit)? = null,
     ): WhisperOrtGeneration {
         val startedAt = clock()
         // 1) cancelamento ANTES de qualquer etapa cara
@@ -123,6 +138,11 @@ class WhisperOrtGenerator(
         }
         val tokens = ArrayList<Int>(budget)
         var firstTokenAt = 0L
+        // R02/Frente B — estado do throttle da parcial (só usado quando há callback).
+        var lastPartialEmitAt = 0L
+        var lastPartialText = ""
+        // Intervalo mínimo entre parciais: ~200 ms no relógio injetável [clock].
+        val partialThrottleNanos = 200_000_000L
         try {
             val hidden = backend.encode(logMel)
             // 2) cancelamento DEPOIS do encoder (etapa mais cara)
@@ -163,6 +183,26 @@ class WhisperOrtGenerator(
                 }
                 if (tokens.isEmpty()) firstTokenAt = clock()
                 tokens.add(next)
+                // R02/Frente B — parcial intra-decode (só com callback; sem
+                // alocação/decodificação quando null). Timestamps/especiais são
+                // ignorados pelo decode (skipSpecial); throttle + mudança efetiva.
+                if (onPartialText != null && !isCancelled()) {
+                    try {
+                        val now = clock()
+                        if (now - lastPartialEmitAt >= partialThrottleNanos) {
+                            val prefix = runCatching {
+                                tokenizer.decode(tokens.toIntArray())
+                            }.getOrNull()?.trim().orEmpty()
+                            if (prefix.isNotEmpty() && prefix != lastPartialText) {
+                                lastPartialText = prefix
+                                lastPartialEmitAt = now
+                                runCatching { onPartialText(prefix) }
+                            }
+                        }
+                    } catch (_: Throwable) {
+                        // Parcial nunca corrompe o resultado final.
+                    }
+                }
                 if (policy.timestampMode) {
                     val ehTs = WhisperOrtSegments.isTimestamp(
                         next, policy.config.noTimestampsTokenId, tokenizer.vocabSize,
@@ -184,6 +224,11 @@ class WhisperOrtGenerator(
             // fecha o HTP, abre a CPU e transcreve o MESMO pedido. Devolver ERROR
             // daqui perderia a troca de rota e o texto que a CPU produziria.
             throw htp
+        } catch (capacidade: WhisperOrtCapacidadeExcedida) {
+            // R130/T02 — limite de cache NÃO é erro de execução: o produtor refaz
+            // o pedido na CPU e preserva a transcrição. Sem este catch, o
+            // `catch (Throwable)` abaixo viraria ERROR e o texto se perderia.
+            throw capacidade
         } catch (runtime: WhisperOrtRuntimeFault) {
             // Sem classe recuperável DEMONSTRADA e segura na arquitetura de 3
             // sessões, falha de runtime é TERMINAL: não há retry genérico nem

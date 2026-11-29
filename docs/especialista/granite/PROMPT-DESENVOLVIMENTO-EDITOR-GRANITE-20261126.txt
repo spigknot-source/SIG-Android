@@ -1,0 +1,239 @@
+PROMPT TÉCNICO AO AGENTE DESENVOLVEDOR — Granite 4.1 NAR / Granite Lab (br.gov.sp.pcsp.granitelab.e2r17)
+Redução do tempo de processamento e de resposta do "editor", com propostas priorizadas CPU e NPU
+De: especialista responsável pela análise independente de desempenho do editor · 26/11/2026
+
+════════════════════════════════════════════════════════════════════════════
+0. QUEM FALA, O QUE ESTE DOCUMENTO É E O QUE ELE NÃO AUTORIZA
+════════════════════════════════════════════════════════════════════════════
+
+Sou o especialista independente que revisou o código, os recibos, os perfis ARM64 e os pareceres da campanha E7 do editor Granite 4.1 NAR. Este prompt transmite minhas conclusões e propostas a você, agente desenvolvedor. Ele é autossuficiente: todos os números citados estão aqui, com o arquivo de origem, para que você os confira sem depender do meu parecer.
+
+"Editor" não é interface gráfica. É o estágio LLM bidirecional (não autorregressivo, sem KV-cache, sem geração token a token) de um pipeline speech-to-text NAR. Por trecho de áudio: WAV 16 kHz mono → frontend (80 mels, stack 2, dim 160) → encoder (HTP estrito, wrappers T200/T400) → CTC do encoder com spans + multilayer_features → projetor CPU → intercalação de embeddings e posições → editor `llm.run` (ORT CPU, W8/blk128, BASIC, 6 threads) → CTC da região textual → decode BPE byte-level → união PRESERVE. Janela 8 s com 2 s de sobreposição; menor bucket instalado que comporta o trecho.
+
+Limites desta comunicação: ela propõe, não autoriza. Build, instalação, ADB, execução no aparelho, exportação de modelo, reabertura E7/E8/E9 e alteração de selos exigem ordem própria do Gustavo; campo exige também aprovação do SHA do APK exato e janela exclusiva no OnePlus 15 CPH2747 (100.108.27.64:5555). O PJA110 do Whisper nunca é tocado. O que você pode fazer sem nova ordem é trabalho de PC sem efeito colateral: ler código e brutos, desenhar contratos, escrever pseudocódigo e planos, fazer contas a partir dos arquivos existentes. Se alguma proposta exigir premissa que você não consegue provar, devolva o bloqueio e o artefato que o resolveria; não contorne com JIT, fallback silencioso ou outra rota.
+
+════════════════════════════════════════════════════════════════════════════
+1. DIAGNÓSTICO — QUATRO FATOS QUE MUDAM A PRIORIDADE
+════════════════════════════════════════════════════════════════════════════
+
+Referência: recorte de 40 s (WAV SHA 2da798ea97963cfbea8b8734a244bb2bbf0a8300eb3c78cc0ecd3498a6699abc), 7 trechos = 6×T400 + 1×T200 FINAL. Rota H1 política A. Fonte principal: docs/especialista/granite/evidencias/E7-R43/ (E7-R43-TEMPOS.csv e logs/<lançamento>/e6r1-bench-log.txt). Os 12 WAVs da R43 são repetições do MESMO recorte, não 12 áudios distintos.
+
+FATO 1 — Metade do ganho possível está em NÃO REABRIR o editor, e a reabertura é causada pelo trecho final T200.
+Aberturas do editor por lançamento (eventos `"stage":"session","action":"open","label":"llm editor..."` nos logs):
+  r43-p1-a : frio 4.316 + 6.322 | quente 5.605 + 5.877 ms
+  r43-p2-a : frio 3.848 + 5.943 | quente 5.744 + 5.714 ms
+  r43-p1-b0: frio 4.070 + 6.466 | quente 5.754 + 6.093 ms
+  r43-p2-b0: frio 4.051 + 6.219 | quente 5.467 + 6.195 ms
+  r43-p1-b1: frio 3.990 | quente nenhuma        r43-p2-b1: frio 3.995 | quente nenhuma
+No segundo WAV, A paga 11.482 ms (p1) e 11.458 ms (p2) só em aberturas do editor. O ganho de B1 sobre A no segundo WAV foi 11.216 ms (p1: 41.415→30.199) e 11.860 ms (p2: 41.769→29.909). O ganho da residência B1 é, quase inteiro, o custo das aberturas evitadas — não aceleração do run.
+Por que há DUAS aberturas por WAV: no snapshot E6-R23 do motor (GraniteNarEngine.kt, ver §9), `GraniteEditorSwap.fechaAntesDoEncoder` (L2520–2537) fecha o editor antes de abrir o encoder T200 na descida T400→T200 e, via `fechaEditorNaSubida` (L2517–2519), também na subida T200→T400 do WAV seguinte. O editor reabre de forma tardia, imediatamente antes do próximo `llm.run`. Como o T200 é sempre o ÚLTIMO trecho, cada WAV com cauda curta paga uma abertura extra de 5,5–6,5 s para processar um único trecho. B1 evitou isso mantendo o editor vivo, e por isso estourou a memória: abrir o encoder T200 com o editor residente levou o VmHWM a 3.517.556 KiB (teto 3.145.728). A política A abre o mesmo T200 com o editor FECHADO e fica em 2.492,6/2.453,7 MiB. O pico depende da ORDEM de abertura, não de coexistência durante a execução.
+Note também que a segunda abertura a frio (5,9–6,5 s) é sistematicamente mais lenta que a primeira (3,8–4,3 s). A causa não está medida.
+
+FATO 2 — A abertura do editor é custo de inicialização da sessão, não de leitura do arquivo.
+Nos perfis ORT ARM64 da R51 (D:/Projetos/granite-lab/build/E7-R51-resultados-20261125/device/e7r50-perfil-*.json, eventos cat=Session): `model_loading_uri` 45 ms (S89) / 92 ms (S130); `session_initialization` 2.906 ms / 5.005 ms. O parse do protobuf é desprezível; o custo está dentro da inicialização: otimização de grafo, carga dos 1.657.409.536 B de pesos externos, prepack dos 281 MatMulNBits e alocação. Nos logs R43, antes/depois de abrir o editor, `pss_anon_kb` passa de ~245 MB para ~1.830 MB e `pss_file_kb` fica em ~195 MB: os pesos terminam em memória ANÔNIMA (forma pré-empacotada), não mapeados do arquivo. Hipótese: o prepack domina. A decomposição fina não existe — é uma lacuna a medir.
+
+FATO 3 — O kernel do corpo opera muito abaixo do que o hardware permite; o perfil é compatível com caminho de cálculo em FP32.
+Dimensões confirmadas pelo tamanho exato do .data: por camada q 2048×2048, k 2048×512, v 2048×512, o 2048×2048, gate 2048×4096, up 2048×4096, down 4096×2048 = 35.651.584 parâmetros; ×40 = 1.426.063.360. Cabeça 2048×100352 = 205.520.896. Pesos int8 (1.631.584.256 B) + escalas FP16 a cada 128 (25.493.504 B) + 81 normas RMS FP16 de 2048 (331.776 B) = 1.657.409.536 B, idêntico ao .data. Confira com as formas de B no ONNX ([N,K/128,128]) antes de usar.
+Com essas dimensões, os µs de MatMulNBits da R51 (só eventos Node, profiling ligado) dão:
+  corpo S89: 1,426 G × 89 = 126,9 GMAC em 872,5 ms → ~145 GMAC/s
+  corpo S130: 1,426 G × 130 = 185,4 GMAC em 1.404,4 ms → ~132 GMAC/s
+  cabeça S89/S130: ~160 / ~149 GMAC/s
+O editor é limitado por CÁLCULO, não por banda: com M=S≈90–145 linhas, cada run lê ~1,66 GB de pesos em ~1–1,5 s (~1,1–1,7 GB/s, muito abaixo da DRAM). Para o SoC SM8850, presumindo 6 threads em 2 núcleos de ~4,6 GHz + 4 de ~3,6 GHz e 4 pipes NEON de 128 bits por núcleo (CONFIRMAR em cpuinfo_max_freq e na documentação do núcleo), os tetos teóricos aproximados são ~380 GMAC/s com FMA FP32, ~760 com FMA FP16, ~1.500 com SDOT int8 e ~3.000 com SMMLA/i8mm. O observado, 132–160 GMAC/s, equivale a 35–42% do teto FP32 e a menos de 10% dos tetos int8. Segundo a documentação do operador, no nível 0 (não definido, o caso do modelo atual) a entrada A "não é quantizada nem rebaixada", e no nível 4 ela "pode ser quantizada para int8 com o mesmo block_size". Com A em FP16 na CPU, o nível 0 provavelmente significa conversão para FP32 e B desquantizado por bloco — isso é inferência a confirmar, não texto da documentação. O observado é COMPATÍVEL com esse caminho FP32 e INCOMPATÍVEL com um caminho int8 eficiente. É uma inferência de roofline, não prova de qual kernel rodou; ela justifica a medição da proposta P2, não a dispensa.
+
+FATO 4 — Nenhuma medida isolada no editor leva a 10 s; o restante do pipeline também precisa cair.
+B1 quente p1: 30.199 ms = 14.650 ms de parede do editor + 15.549 ms fora dela, sendo 5.758 ms de encoder_tensor (dos quais 4.518 ms são duas aberturas de encoder, contidas na parede — não some), 4.003 ms de encoder_run, 3.499 ms de projetor (sete paredes com materialização; não é run puro), 1.683 ms de CTC (1.161 encoder + 522 final), 124 ms de cópia multilayer e 14 ms de decode. Na política A quente p1, a parede do editor é 26.548 ms, dos quais 11.482 ms são aberturas; restam 15.066 ms de run, getter, colapso e decode nos 7 trechos. Todos são paredes `elapsedRealtime` entre `markStage`s, não relógios exclusivos.
+
+Metas que não se relaxam: 40 s em ≤10 s quente na melhor rota; ≤20 s só CPU (exige controle todo-CPU próprio — H1 usa encoder HTP e NÃO é rota só CPU); toque→primeiro texto frio ≤15 s para áudio ≤8 s; VmHWM ≤3.145.728 KiB, com triagem ≤2.935.808 KiB (folga ~205 MiB); não inferioridade F01 em 202 pares congelados (134 prioritários INCLUSOS nos 202), bootstrap pareado 10.000, seed 20261107, IC95 superior ≤+0,5 pp WER e CER.
+
+════════════════════════════════════════════════════════════════════════════
+2. PRIORIDADES (ganho potencial × complexidade × risco × validabilidade)
+════════════════════════════════════════════════════════════════════════════
+
+ #  | Proposta                                         | Ganho no 2º WAV de 40 s (faixa e base)                    | Complexidade | Risco principal                      | Numérica
+ P1 | Cauda T200 primeiro (1 abertura do editor/WAV)   | −5,5 a −6,2 s quente; −5,9 a −6,5 s frio (aberturas medidas) | média        | primeiro texto +~2,5–3,5 s no 40 s  | idêntica
+ P2 | Caminho de kernel do corpo (accuracy_level)      | 0 a −50% do run do editor (condicional a existir caminho int8/FP16) | média  | qualidade (mudança de precisão)      | muda
+ P3 | Abertura do editor sem prepack repetido          | 0 até quase toda abertura restante (~5,5–5,9 s)           | média        | suporte no ORT pinado; disco; integridade | idêntica (se aplicável)
+ P4 | Pipeline: encoder HTP ‖ editor CPU               | 0 a ~−6 s (limite teórico; contenção pode anular)         | alta         | concorrência, térmica, memória       | idêntica (exceto threads do projetor)
+ P5 | gate+up empacotados num MatMulNBits              | 0 a ~−8% do run                                           | média-alta   | layout/Split podem custar mais       | idêntica pretendida
+ P6 | Saída do editor reduzida + ponte caller-owned    | dezenas a centenas de ms; bytes de interface              | baixa-média  | semântica CTC (empate/NaN)           | idêntica pretendida
+ P7 | Aberturas do encoder (4,5 s/WAV)                 | desconhecido; só trabalho redundante demonstrado          | média        | integridade/HTP                      | idêntica
+ P8 | Editor no HTP (segmento AOT → editor inteiro)    | único caminho com potencial de múltiplos no cálculo; hoje sem prova | muito alta | abertura de contexto, memória, numerics | muda
+
+Ordem recomendada: P1 primeiro — maior ganho certo, sem mudança numérica e com mecanismo comprovado pelos próprios recibos. P2 e P3 em paralelo como investigação de PC, cada uma com uma medição focal decisiva antes de qualquer integração. P4 depois de P1, porque P1 simplifica o pipeline (todas as trocas de bucket passam a ocorrer antes da abertura do editor). P5 só se P2 provar que não há caminho de kernel melhor. P6 e P7 como higiene paralela. P8 como trilha arquitetural de longo prazo, com portões baratos de papel antes de qualquer exportação.
+
+Os ganhos NÃO se somam linearmente: P3 reduz a abertura que P1 mantém; P4 esconde trabalho acústico atrás do editor, e se P2 encurtar o editor sobra menos tempo para esconder. A §8 traz a aritmética combinada e a distância honesta até 10 s.
+
+════════════════════════════════════════════════════════════════════════════
+3. P1 — CAUDA T200 PRIMEIRO: UMA ABERTURA DO EDITOR POR WAV, SEM RESIDÊNCIA
+════════════════════════════════════════════════════════════════════════════
+
+O QUE: em vez de processar os trechos em ordem 0..6 (T400 ×6 e depois T200), execute PRIMEIRO apenas a parte acústica do trecho final T200 — frontend, encoder, CTC do encoder, projetor e montagem das entradas do editor — e guarde a entrada compacta. Em seguida faça a troca T200→T400, abra o editor e processe os trechos 0..5 normalmente, com saída progressiva. Por último, execute só o editor do trecho 6 com a entrada guardada, sem nenhuma troca de bucket. O editor abre UMA vez por WAV e nunca está aberto quando um encoder HTP é aberto.
+
+POR QUÊ: FATO 1. A sequência atual por WAV é [abre T400 → abre editor → 0..5 → fecha editor e T400 → abre T200 → REABRE editor → 6]. A proposta é [abre T200 → acústica do 6 → fecha T200 → abre T400 → abre editor → 0..5 → editor do 6]. O número de aberturas de encoder (2 por WAV) e todo o trabalho acústico são idênticos; desaparece exatamente uma abertura do editor (5.605–5.877 ms quente em A). Os estados de memória que existem na proposta — {T200 sozinho}, {T400 + editor aberto depois do encoder} — já existem na política A, que passa no teto. O estado que reprovou B1 — abrir encoder com editor residente — nunca ocorre.
+
+DIFERENÇA EM RELAÇÃO À CPU-2F ARQUIVADA (R44–R47): a CPU-2F acumulava TODOS os trechos de um lote antes de abrir o editor (primeiro texto só depois de toda a acústica) e falhou no contrato de tipos (H1Cru vs Entrada/Map) antes de chegar à inferência. P1 antecipa UM trecho, mantém saída progressiva nos trechos 0..5 e reusa as regras de troca existentes sem alterá-las. Também não é residência B1: o editor fecha antes de qualquer abertura de encoder.
+
+COMO IMPLEMENTAR (snapshot E6-R23; localize por símbolo na sua árvore):
+
+1) Seam puro novo `GraniteTailFirstPlan` (Kotlin, sem Android), com teste JVM:
+   fun plano(chunks: List<Chunk>, bucketPrevisto: (Chunk) -> Int, habilitado: Boolean): Plano
+   data class Plano(val caudaAntecipada: Int?)   // índice do trecho cuja acústica roda primeiro
+   Regras: retorna índice só se habilitado; ≥2 trechos com frames>0; o ÚLTIMO trecho com frames>0 tem bucket menor que o bucket do primeiro; e nenhum outro trecho usa o bucket da cauda. Caso contrário, null (comportamento H1 idêntico).
+   O bucket é previsível antes do frontend: frames = floor(inputSize / (2·160)) (mesma fórmula do frontend) e `GraniteNarBuckets.escolhe(frames, instalados)`. Em tempo de execução, ASSERTE que o bucket calculado em `transcribeFeatures` é igual ao previsto; divergência = exceção explícita no modo estrito, nunca reordenação silenciosa.
+
+2) Dividir `transcribeFeatures` (L2427–~2870) em duas funções, sem mudar o corpo das operações:
+   private fun prepararEntradaEditor(features, chunkIndex, ...): EntradaEditor
+     — tudo de L2488 até o fim da montagem de inputs_embeds/position_ids (~L2719): bucket, troca de editor (L2515–2537), `garantirBucket`/`encoderPara`/`projectorPara` (L2555–2557), encoder run, CTC com spans (emitidos no `spansSessao` pelo índice, como hoje), ponte, projetor, montagem.
+   private fun executarEditor(e: EntradaEditor, ...): String
+     — da abertura tardia `llmPara` (~L2805–2820) até o decode: createTensor (L2821–2822), `llm.run` (L2823), getter (L2830), colapso (L2848), close (L2850), decode.
+   data class EntradaEditor(chunkIndex, bucket, frames, S, validAudio, textStart, embeds: FloatArray /* S*2048, já /12 */, positions: LongArray, + metadados de captura)
+   REGRA: EntradaEditor só contém arrays Kotlin próprios. Nada de OnnxTensor, OrtSession.Result, FloatBuffer de saída do ORT ou view de buffer nativo. Tamanho da cauda no recorte: S=71 → 71×2048×4 = 581.632 B + 568 B de posições.
+   Sem plano de cauda, `transcribeFeatures` = prepararEntradaEditor + executarEditor em sequência — o caminho H1 continua byte a byte igual.
+
+3) Em `transcribeFileInner`, laço L2293–2386:
+   val plano = GraniteTailFirstPlan.plano(timeline.chunks, ::bucketPrevisto, policy.tailFirst)
+   val antecipada: EntradaEditor? = plano.caudaAntecipada?.let { idx ->
+       val c = timeline.chunks[idx]
+       val f = fe.compute(readWav16kMonoChunk(wavFile, info, c.inputStart, c.inputSize.toInt(), TAG)!!)
+       prepararEntradaEditor(f, idx, onProgress = {} /* não avança progresso fora de ordem */)
+   }
+   for (chunk in timeline.chunks) {
+       val audioText = if (chunk.index == plano.caudaAntecipada) executarEditor(antecipada!!)
+                       else { /* frontend como hoje */ executarEditor(prepararEntradaEditor(...)) }
+       // pós-processamento INALTERADO: texts, ladosCtc (spansPorTrecho[chunk.index]), onChunk, chunk_end
+   }
+   As regras de troca existentes produzem sozinhas a sequência desejada: na acústica antecipada, `fechaAntesDoEncoder` fecha o editor (se veio aberto do WAV anterior) antes de abrir o T200; na subida para T400 o editor já está fechado; a abertura tardia ocorre antes do `llm.run` do trecho 0; o trecho 6 roda com o editor aberto e sem troca. Confirme isso no traço de operações (teste abaixo), não por leitura.
+   `onChunk` e `chunk_end` continuam em ordem de índice. O primeiro texto observável continua sendo o trecho 0.
+
+4) Opt-in no Lab: campo `tail_first_acoustic` na rota/recibo (default false). Registrar no recibo `ordem_execucao` (ex.: "a6,0,1,2,3,4,5,e6"), `editor_opens_por_wav` e o bucket previsto vs calculado. Não alterar `GraniteEncoderTuning.kt`.
+
+5) Cancelamento e erro: `cancelaSePedido` continua nas mesmas fronteiras. Cancelar durante a acústica antecipada não emite nada; o `finally` (L2387+) fecha sessões como hoje; `antecipada` é só heap Kotlin (o GC recolhe). Teste o cancelamento nas fronteiras: acústica antecipada, troca, trecho 0, editor do 6.
+
+COMO VALIDAR:
+ • JVM: `GraniteTailFirstPlanTest` — 6×T400+T200 → caudaAntecipada=6; 1 trecho → null; todos T400 → null; T200 no meio (sintético) → null; trecho com frames=0 no fim → regra aplicada ao último com frames>0; desabilitado → null. Teste de traço com sessões falsas (dublês de encoderPara/projectorPara/llmPara/run/close): (a) sem plano, o traço é idêntico ao atual; (b) com plano, exatamente 1 `open llm` por WAV, 2 `open encoder` por WAV, e NENHUM `open encoder` enquanto `llm` aberto; (c) callbacks `onChunk` em ordem 0..6; (d) cancelamento em cada fronteira sem callback tardio.
+ • Áudio ≤8 s (1 trecho): no-op comprovado por traço idêntico — a meta de primeiro texto de áudio curto não é afetada.
+ • Aparelho (se autorizado): A vs P1 no recorte, PID fresco por braço, runs=2 (frio+quente), pares espelhados AB/BA ×2. Paridade EXATA exigida: texto e268a466c78d3466346ec81290aeff59330973765db53b782c788ac05fb6643b, assinatura de trechos 2219bbb8030fffdc, hashes de CTC/IDs por trecho. Go: ganho quente ≥4,5 s na mediana dos pares, mesma direção nos dois; `editor_opens` = 1 por WAV; VmHWM ≤2.935.808 KiB em todo o ciclo; ciclo completo não pior. Reporte o primeiro texto do recorte de 40 s (esperado +2,5–3,5 s: abertura T200 ~2,2 s + acústica da cauda) como trade-off para decisão do Gustavo — não o declare aceitável por conta própria.
+ • O que REFUTA P1: VmHWM acima da triagem (o pico de A não se reproduzir na nova ordem); ganho quente <4,5 s (a abertura evitada ser compensada por outro custo, p.ex. purga extra); qualquer divergência de texto/CTC.
+
+════════════════════════════════════════════════════════════════════════════
+4. P2 — CAMINHO DE KERNEL DO CORPO: MEDIR O QUE O ORT PINADO REALMENTE OFERECE
+════════════════════════════════════════════════════════════════════════════
+
+O QUE: determinar, no aparelho e no binário pinado (ORT Android QNN 1.29.0, libonnxruntime.so 23.990.744 B, SHA f1caf5448b86fb5ab6584f26c219786dc3c807d20b2bc02667782c2dd3c7a32c), quais níveis de `accuracy_level` do MatMulNBits 8-bit (0 atual, 1 FP32, 2 FP16, 3 BF16, 4 INT8) existem como caminho distinto e quanto custam. Se houver caminho int8 ou FP16 real, produzir um editor derivado (mesmos pesos, só o atributo) e qualificá-lo como mudança de precisão.
+
+POR QUÊ: FATO 3. Corpo (69–71% do run perfilado) a ~132–145 GMAC/s, compatível com cálculo FP32. Se o pinado tiver caminho SDOT/i8mm para 8 bits, o espaço teórico é de vários múltiplos; um ganho de 2× só no corpo reduziria o run em ~35%.
+
+POR QUE ISTO NÃO É REPETIR A R60 (W8A8 arquivada): a R60 reprovou `accuracy_level=4` por (a) divergência >1e-3 em 4 micros x86 com ORT 1.25.1 e (b) ausência de observável de despacho. (a) É o critério errado para uma mudança de PRECISÃO: o próprio plano E7 manda julgar precisão por vencedores/IDs/texto em conjunto de desenvolvimento e depois F01 — divergência numérica é esperada e não decide nada. O host x86 também não diz nada sobre o kernel ARM64. (b) Proponho um observável que a R60 não tinha: a assinatura numérica, descrita abaixo. A objeção correta da R60 — flag aceita, nome `MatMul_Q8` ou strings não provam despacho — continua de pé e é respeitada.
+
+COMO IMPLEMENTAR:
+1) PC — micrografos determinísticos: extrair do ONNX pinado UM MatMulNBits real por grupo (ex.: gate da camada 6, q da camada 6, down da camada 6), com B/scales reais e formas [N,K/128,128]/[N,K/128]. Gerar 5 variantes idênticas, exceto `accuracy_level` ∈ {0,1,2,3,4}. Entrada A FP16 [1,M,K] com M ∈ {89,130}, valores com escala realista (de preferência derivados de ativações reais, se houver captura íntegra; senão sintéticos com seed fixa e distribuição declarada). Reaproveitar o gerador da R60 (gen_micro.py) como base, com manifesto SHA por arquivo.
+2) PC — emuladores de referência em NumPy: (i) FP32: desquantiza B com zero point implícito 128 (8 bits sem zero_points; CONFIRMAR contra o contrato R60) e escala por bloco, GEMM em float64 → arredonda para FP16. (ii) INT8 por bloco: quantiza A por linha e por bloco de 128 em K (escala = max|a|/127, simétrica), acumula em int32 com B−128, aplica escalas; emular as duas convenções de arredondamento (half-even e half-away-from-zero) e manter as duas. (iii) FP16: acumulação em FP16. A saída do aparelho fica mais próxima de qual emulador, por ordens de grandeza? Isso é a assinatura de despacho.
+3) Aparelho (se autorizado), corrida DIAGNÓSTICA separada: cada variante em sessão própria, com N execuções (aquecimento declarado como parte do protocolo do micro, não oculto), registrar tempo por execução e SHA da saída. Controle positivo: variante 0 deve coincidir com o emulador FP32 (se não coincidir, o emulador está errado — corrija antes de concluir). Controle negativo: um nível que o binário rejeite deve falhar ao abrir, não executar outra coisa.
+4) Decisão do micro: um nível é "caminho distinto provado" se (a) a saída casa com o emulador correspondente e NÃO com o FP32, e (b) o tempo cai ≥1,5× contra o nível 0 nas duas formas M. Se nenhum nível passar, P2 encerra com prova, e P5 sobe de prioridade.
+5) Integração (só com nível provado): derivador offline cria `granite-4.1-nar-llm-int8b-blk128-acc<N>.onnx`, que referencia o MESMO .data (sem copiar pesos) e altera somente o atributo. Começar pelo CORPO (280 nós) com a cabeça intacta — argmax sobre 100.352 classes é o ponto mais sensível a ruído de ativação. Nova variante em `llmPara` (L1734+) com chave de reuso que inclua o nível; não reusar sessão por nome.
+6) Medidas do editor completo: replays S89/S130 congelados (§9), run limpo com o relógio isolado R58, abertura (o prepack muda com o nível), VmHWM. Comparar TODOS os vencedores por linha textual (não só o texto), margens top1−top2 das linhas que mudaram, IDs CTC, texto. Sentinela histórica S75 (E2 R20: na linha textual 13 trocou 42236→348 com outra entrada de prefixo; margem do controle 0,140625).
+
+COMO VALIDAR / PORTÕES: micro → editor nos replays (go: ≥20% no run vs BASIC/6T nas duas formas, critério A8 do plano E7; vencedores trocados apenas em linhas de margem baixa, todos inspecionados) → conjunto de desenvolvimento → F01 202 pares contra H1 (IC95 ≤+0,5 pp WER/CER, sem aumento de erros críticos por tipo). Se mudar texto crítico, parar.
+RISCOS: qualidade (principal); abertura pode ficar mais cara (outro prepack); resultado dependente de núcleo/frequência (térmica). REFUTAÇÃO: nenhum nível com assinatura e tempo distintos; ou ganho <20%; ou F01 reprova.
+
+════════════════════════════════════════════════════════════════════════════
+5. P3 — ABERTURA DO EDITOR SEM REFAZER O PREPACK A CADA SESSÃO
+════════════════════════════════════════════════════════════════════════════
+
+O QUE: depois de P1 ainda sobra uma abertura de 3,8–6,5 s por WAV. FATO 2 indica que ela é inicialização (provável prepack + alocação de ~1,8 GB anônimos). Investigar se o ORT pinado consegue PERSISTIR os pesos já pré-empacotados num arquivo externo e carregá-los por mmap nas aberturas seguintes, sem refazer o prepack.
+
+COMO INVESTIGAR E IMPLEMENTAR:
+1) Atribuir o custo (diagnóstico, fora de corrida cronometrada): abrir o editor com log VERBOSE do ORT e marcar o início e o fim de cada fase em `session_initialization`. Ablação diagnóstica com a chave `session.disable_prepacking=1`: se a abertura despencar e o run piorar muito, o prepack é o custo. Isso só atribui — não é candidata.
+2) Verificar suporte no pinado: procurar nos headers do AAR (`onnxruntime_session_options_config_keys.h`, se empacotado) e nas strings da libonnxruntime.so pinada as chaves de persistência de initializers pré-empacotados (no ORT recente: `session.save_external_prepacked_constant_initializers`) e o caminho de carga correspondente; confirmar que o kernel CPU MatMulNBits participa dessa serialização. A existência da chave não basta: a prova é a segunda abertura não executar o prepack (log VERBOSE) e produzir os mesmos logits.
+3) Se suportado, fluxo: primeira abertura no aparelho com `setOptimizedModelFilePath(<cache>/editor-opt.onnx)` + a chave de persistência → grava modelo otimizado e blob pré-empacotado. As aberturas seguintes carregam o modelo otimizado com otimização de grafo desligada. O formato pré-empacotado depende da CPU e do build do ORT: gere NO aparelho (é trabalho de CPU, uma única vez; não é o JIT HTP vetado — mas meça o pico dessa geração). Chave de identidade: SHA de libonnxruntime.so, SHA do .onnx e do .data, `accuracy_level`, opções de sessão, `Features` de /proc/cpuinfo. Escrita atômica (temporário + rename) e SHA do blob verificado antes de cada carga. Divergência = regenerar de forma explícita ou recusar com recibo, nunca carregar às cegas. Custo em disco: da ordem do próprio .data (~1,7 GB) — informe.
+4) Excluir explicitamente o contêiner de pesos pré-empacotados compartilhado entre sessões (`CreateSessionWithPrepackedWeightsContainer`): ele mantém os pesos vivos depois do close, o que equivale à residência B1 com outro nome.
+
+COMO VALIDAR: a abertura sozinha engana, porque o mmap empurra o custo para page faults no primeiro run. Meça abertura + primeiro run e ciclo; paridade bit a bit dos logits (S89 R59: saida_sha 2a46161d64f2a9a5b01d60ed8d929e910252e8b0f0cf971db21918fc0478aa04); VmHWM (páginas de arquivo residentes contam no RSS — não prometa redução de pico). Frio verdadeiro exige cache de páginas limpo, o que pode não ser controlável sem root: declare a condição.
+REFUTAÇÃO: chave inexistente ou ignorada pelo MatMulNBits; prepack refeito mesmo com o blob; ganho em abertura+primeiro run <1 s.
+
+════════════════════════════════════════════════════════════════════════════
+6. P4 — PIPELINE: ENCODER HTP DO TRECHO k+1 DURANTE O EDITOR CPU DO TRECHO k
+════════════════════════════════════════════════════════════════════════════
+
+O QUE: na fase T400 (depois de P1, todas as trocas de bucket já ocorreram antes de o editor abrir), executar a acústica do trecho k+1 — encoder no HTP, CTC do encoder e montagem — em uma thread dedicada, enquanto a thread principal executa o editor do trecho k na CPU. Fila de capacidade 1. Nenhuma sessão nova é aberta; as três (encoder T400, projetor, editor) já coexistem abertas na política A durante a fase T400. Só a EXECUÇÃO se sobrepõe.
+
+POR QUÊ: encoder e editor usam hardware diferente (DSP vs núcleos CPU). Por trecho T400 há ~570 ms de encoder_run (4.003/7), ~166 ms de CTC do encoder (1.161/7) e ~540 ms de projetor (3.250/6). Sobrepor os trechos 1..5 tem limite teórico de ~6 s; o real será menor.
+
+COMO: `prepararEntradaEditor` (de P1) passa a ser chamável em executor single-thread; a thread principal consome `EntradaEditor` em ordem. Projetor CPU: hoje `intra_op=null` (default ORT = todos os núcleos físicos) — no pipeline isso disputa núcleos com os 6 threads do editor. Fixe o `intra_op` do projetor em 1–2 SOMENTE no braço pipeline e prove paridade bit a bit da saída do projetor (o particionamento do MLAS pode mudar a ordem de soma). Sem trocas dentro do pipeline: se aparecer um trecho com bucket diferente, drene a fila e volte ao modo sequencial (com o plano P1, isso não ocorre no recorte). Cancelamento: sinal compartilhado; a thread acústica verifica antes e depois de cada run e o `finally` espera a thread terminar antes de fechar sessões. Fechar uma sessão em uso por outra thread é proibido.
+VALIDAR: teste de traço com dublês e latências artificiais (ordem de callbacks, ausência de close concorrente, cancelamento em cada fronteira). No aparelho: total quente, primeiro texto (não deve piorar), tempo do run do editor (detecta contenção), VmHWM (um trecho extra em voo: BPE T400 100×100.352×4 = 40.140.800 B + multilayer 6.553.600 B transitórios), temperatura ao longo dos 40 s (contenção sustentada pode causar throttling).
+REFUTAÇÃO: o run do editor desacelerar mais do que a acústica escondida; aumento de VmHWM acima da triagem; divergência de qualquer saída.
+
+════════════════════════════════════════════════════════════════════════════
+7. P5–P8
+════════════════════════════════════════════════════════════════════════════
+
+P5 — gate_proj + up_proj num único MatMulNBits (só se P2 não abrir caminho de kernel melhor)
+Evidência: nos perfis R51, gate+up somam 380.581/630.495 µs (31,06/31,15% do model_run). Na camada 0, ambos consomem `/language_model/model/layers.0/post_attention_layernorm/Mul_1_output_0`. Cobertura de 31% NÃO é ganho de 31% — os produtos continuam necessários. Para 8% no run, o par precisaria gastar ~26% menos, já descontado o Split.
+Como: derivador offline determinístico (nunca in-place) que, para cada camada, verifica a identidade da entrada A, K=2048, bits=8, block_size=128, ausência de zero_points/bias e o contrato dos consumidores. Concatena B e scales no eixo N (4096+4096 → 8192, sem permutar K), cria um MatMulNBits e um Split no último eixo [4096,4096], religa gate→SiLU e up→Mul como no original, remove os pesos mortos do derivado e grava o manifesto com offsets/SHA por fatia. Teste negativo: trocar as metades deve falhar na paridade. Primeiro UMA camada (paridade bit a bit das saídas de gate, up, pós-SiLU e residual), depois o run completo. QKV (2048+512+512, GQA) é hipótese separada e posterior.
+Refutação: sem ganho nas duas formas após Split; prepack/abertura piores; qualquer diferença de bits.
+
+P6 — Menos saída do editor e ponte de buffers (higiene; ganho pequeno e verificável)
+• Saída: o editor devolve logits FLOAT [1,S,100352] (S89: 35.725.312 B; S130: 52.183.040 B), mas só T=S−validAudio linhas chegam ao CTC (S89: 33; S130: 61). O getter FLOAT do AAR pinado faz allocate→put→rewind (cópia em heap). Ablações isoladas, uma de cada vez: (A) Slice [validAudio,S) depois de lm_head/Div/Cast_1, com validAudio como entrada real; (B) ArgMax(axis=-1, keepdims=0, select_last_index=0) INT64 — 264/488 B — com colapso em Kotlin preservando BLANK=100257, primeiro vencedor em empate, repetições separadas por blank e offsets em Long; testar ±0, empates, NaN inicial e tardio, ±Inf, zero frames; o modo de diagnóstico precisa continuar detectando não finitos; (C) Slice ANTES de lm_head (cabeça só nas linhas textuais; projeção independente por linha, nunca dentro do corpo bidirecional). R59 mediu só dezenas de ms de materialização: espere pouco em tempo e valide por bytes.
+• Ponte encoder→projetor: o AAR pinado tem `run(inputs, requested, pinnedOutputs)` e `Result.isResultOwner`. Pedir `multilayer_features` num tensor FLOAT direto (nativeOrder, forma exata [1,bucket,4096]) fornecido pelo chamador, BPE como saída normal; colapsar BPE, fechar o Result (assert: não é dono do pinado), passar o MESMO OnnxTensor ao `proj.run`, fechar no finally. Elimina a cópia FloatArray (T400 6.553.600 B; 42.598.400 B por WAV). Não presuma cópia zero entre HTP e CPU. Uma ponte por vez; soltar antes de trocar bucket.
+
+P7 — Aberturas do encoder (4.518 ms por WAV quente, duas, dentro de encoder_tensor)
+Os wrappers HTP (wrapper-t200c.onnx/wrapper-t400.onnx, ep.context_enable=0, strict) já são contextos; "ligar cache QNN" não é hipótese nova. Separe no log VERBOSE/QNN a validação de identidade, a leitura do arquivo, a importação do contexto e a criação de sessão. Só vale agir sobre trabalho REDUNDANTE demonstrado entre aberturas (p.ex. revalidação de hash do mesmo arquivo já validado no processo, se o custo aparecer — sem nunca remover a verificação de integridade). T400 forçado na cauda e dois encoders residentes continuam vetados (padding não é neutro: comentário L2490–2492, perda de palavra medida).
+
+P8 — Editor no HTP: a única via com potencial de múltiplos no cálculo, e a mais cara de provar
+Por que manter viva: mesmo com P1–P4 a conta da §8 não chega a 10 s; o cálculo do editor precisa cair um múltiplo, e o HTP é o candidato natural. Por que é difícil: E2 R14 executou um prefixo de 8 blocos em ~46 ms, mas reabriu o contexto (574.345.256 B) em 14.770 ms com VmHWM 4.071.304 KiB; E2 R20 mostrou troca de vencedor em S75.
+Portões baratos, em ordem, antes de exportar qualquer coisa:
+ (a) Vazão de importação de contexto: dos recibos existentes, divida o tempo de abertura do encoder HTP (T400 1.574 ms frio; T200 2.202 ms) pelo tamanho dos .bin dos wrappers (meça os arquivos). Extrapole para o tamanho de um editor W8 em contexto (~1,6 GB de pesos). Se a abertura projetada passar de ~2–3 s, o editor HTP só faz sentido residente — e residência compete com o teto de memória. Isso pode encerrar P8 no papel.
+ (b) Formas estáticas: o HTP precisa de S fixo, mas S varia por trecho (71–145 no recorte). O editor atual NÃO tem entrada attention_mask; padding com zeros contamina a atenção bidirecional. Proposta habilitadora: reexportar o editor com máscara de padding de CHAVES (−inf nas chaves de padding antes do softmax; linhas de consulta de padding descartadas). Mesmos pesos, só grafo. Em aritmética exata, o resultado nas posições válidas é idêntico ao do grafo sem padding; prove com S exato vs S padded em CPU antes do HTP. Isso permite poucos buckets de S (p.ex. 96/128/160) compartilhando pesos entre grafos de contexto (QNN weight sharing), com S>cap → rota CPU explícita no contrato, nunca silenciosa.
+ (c) Compatibilidade: MatMulNBits (com.microsoft) não está garantido no QNN; o caminho provável é QDQ A16W8 (ativações uint16, pesos int8) — mudança de PRECISÃO, com F01 completo. Exige par gerador ORT-QNN x64 / QAIRT compatível com ORT 1.29.0 Android e HTP v81 (SM8850), comprovado por manifesto; sem isso, P8 fica bloqueada (nunca JIT no aparelho).
+ (d) Só então: UM bloco contíguo com fronteiras hidden [1,S,2048] (364.544 B em FP16 no S89), com três braços — monólito CPU; mesmo corte todo em CPU (mede o custo da arquitetura cortada); corte com segmento HTP AOT. Prova de despacho fora da medida: atribuição ORT de um único nó EPContext, evento de execução no backend correto, ausência de Q/DQ delegado à CPU (`offload_graph_io_quantization=1` no snapshot, L1375 — fixar e auditar). Na R51, o maior subtotal por camada foi 39.459/60.174 µs (~3,2/3,0% do run): um bloco prova viabilidade, não ganho.
+
+════════════════════════════════════════════════════════════════════════════
+8. ARITMÉTICA COMBINADA E DISTÂNCIA ATÉ A META (condicional, não previsão)
+════════════════════════════════════════════════════════════════════════════
+
+Base: A, segundo WAV, p1 = 41.415 ms.
+ • P1: −1 abertura do editor (5.605–5.877 ms medidos) → ~35,5–35,8 s. Mecanismo comprovado; falta medir a nova ordem.
+ • + P3: a abertura restante (~5,6–5,9 s) cairia para o custo de mmap + page faults (desconhecido) → faixa de 0 a −5 s.
+ • + P2: o editor sem aberturas soma ~15,1 s nos 7 trechos (26.548 − 11.482); o corpo é ~70% do run perfilado. Corpo 2× mais rápido → ~−3,5 a −4,5 s; nenhum caminho → 0.
+ • + P4: até ~−6 s teóricos; realista bem menos, e menor quanto mais P2 encurtar o editor.
+Mesmo no cenário otimista empilhado, o 40 s fica na casa de ~20 s, não 10 s. O que sobra são as duas aberturas de encoder (~4,5 s), o encoder_run (~4 s), o projetor (~3,5 s de parede) e o editor restante. Chegar a 10 s exige cálculo do editor um múltiplo mais rápido (P2 com caminho int8 eficiente e/ou P8) E corte do lado acústico. Diga isso explicitamente em qualquer relatório; não declare vitória pela soma de componentes.
+
+════════════════════════════════════════════════════════════════════════════
+9. PROTOCOLO COMUM, ARQUIVOS E PINOS
+════════════════════════════════════════════════════════════════════════════
+
+Medição (vale para todas as propostas):
+ • Um delta por experimento. Diagnóstico (perfil ORT/QNN, VERBOSE, dumps, mapas) separado de corrida cronometrada.
+ • Relógios monotônicos disjuntos: open | prep | `OrtSession.run` | getter | cópia | colapso | close de Result/inputs | release; relógio externo para o total e o primeiro texto. Não use o relógio composto da R57; o isolamento da R58 é a referência. "0 ms" em relógio grosso não é custo zero.
+ • PID fresco por braço; frio e quente no mesmo PID; pares AB/BA espelhados com número de réplicas fixado ANTES de ver resultados; publique cada delta, mediana e dispersão. VmHWM é cumulativo por PID (não é pico por braço); PSS é fotografia; VmPeak não é RSS.
+ • Aparelho (quando autorizado): CPH2747 exclusivo, trava `D:/Projetos/granite-lab/build/.travas-e7/aparelho-100_108_27_64_5555.lock`, AC ligado, Lab em foco, bateria ≤36 °C antes de cada célula, Δ<2 °C intra-par, backup e sha256sum do base.apk antes e depois, controle e6r23/12 reinstalado ao fim. Plano selado por hash, nonce único reservado de forma persistente antes do despacho, sem retry nem aquecimento ocultos, recibo terminal mesmo em falha.
+ • Falsos verdes como testes negativos: rota pré-preenchida, VmHWM "-1" virando "1", fase ausente/duplicada/deduplicada, nonce reutilizado, status fora do enum (validar com Draft202012Validator + FormatChecker), hash de descrição no lugar do hash do arquivo.
+ • Paridade: mudança estrutural exige igualdade exata por trecho e de texto/CTC; mudança de precisão/backend segue desenvolvimento → F01 202 pares. Comparar com H1 não fecha o gate histórico CPU F2×H1.
+
+Código (snapshot de referência; NUNCA editar snapshots selados — trabalhe na árvore de desenvolvimento e localize por símbolo):
+ D:/Projetos/granite-lab/build/E6-R23-resultados-20261121/lab/granite-core/src/main/java/br/gov/sp/pcsp/launcher/GraniteNarEngine.kt (152.999 B, SHA 1f8d98d30c95f8fb50cbe3d9968b01dcb5eb90a7323b3e2e1919b985eef907b5)
+  GraniteNarCtc L153–236 | config QNN L1363–1401 (offload_graph_io_quantization L1375) | encoderPara L1544–1583 | garantirBucket L1611–1656 | projectorPara L1700–1725 | llmPara L1734+ | transcribeFileInner L2208+ (laço de trechos L2293–2386, finally L2387+) | transcribeFeatures L2427+ (bucket L2490–2514, troca do editor L2515–2537, abre sessões L2555–2557, ponte L2593–2671, montagem L2689–2719, abertura tardia ~L2805–2820, inputs L2821–2822, llm.run L2823, getter L2830, colapso L2848, close L2850) | cancelaSePedido L2882.
+ Referência conceitual de manifesto de contexto: D:/Projetos/SIG/build/release-20261029_001/granite-merge/candidate/app/src/main/java/br/gov/sp/pcsp/launcher/GraniteNarEpContext.kt (CacheId, divergenciasDe, validaParaLoad) — não está ligado ao snapshot E6-R23.
+
+Documentos (D:/Projetos/SIG/docs/especialista/granite/): planejamento/PLANO-E7-OTIMIZACAO-EDITOR-20261125.md; evidencias/E7-R43/ (TEMPOS.csv, logs/); evidencias/E7-R51/E7-R51-ATRIBUICAO.md; evidencias/E7-R58/E7-R58-CONTRATO-RECIBO.md; evidencias/E7-R59/E7-R59-B{1,2,3}-receipts.jsonl; evidencias/E7-R60/E7-R60-CONTRATO-MATMULNBITS.md; evidencias/E7-R64/E7-R64-AUDITORIA-MEMORIA.md; evidencias/E7-R66/E7-R66-MATRIZ-DECISOES.md; relatorios/E2-R14-RELATORIO.md §4; pareceres/PARECER-E2-R20-20261119.md. Parecer independente completo: D:/Projetos/SIG/docs/especialista/PARECER-INDEPENDENTE-EDITOR-NPU-20261126.txt.
+
+Pinos:
+ controle e6r23/12: 11.195.563 B, SHA f4bc3435cf0b6787d0a50f1b46629093db71014d4ef37b0f304975ca835391f4
+ AAR onnxruntime-android-qnn-1.29.0: 9.419.194 B, SHA cc4cfd72a47703aee65d8e6ce7448fa7488e3fff6556f9d6d354ec1687347cfd
+ libonnxruntime4j_jni.so (conferido no binário físico R60): 2483a05bd68484eb6f68cca5e4ff505184d0fb94cc576ef59592cfe072bc0c6e — a transcrição anterior desse SHA estava errada
+ editor .onnx: 2.221.414 B, SHA 6bbefb7bf8c7b1ee018f4f1bde69c0c86efd4b61bb1b729a25e5ae567ed9ec60 | .data: 1.657.409.536 B, SHA 9e7102e306fc91026ffd180c13e2a0bc027cfec1870a6cfb00c0dc1427090ce2
+ replay S89 pt_br_1552: embeds b3ce59aa21f942522cb1156afa7a1731b09985b949922864b6f3bbf17818d8b7, pos aa9383bfd974894c9cfce4ba74281b0b9d93a080d3acb9ca818ef9be6dfe6d29, saída esperada 2a46161d64f2a9a5b01d60ed8d929e910252e8b0f0cf971db21918fc0478aa04
+ replay S130 fr_fr_1553: embeds 0b32957134f37020e1470a3838268ec17f817026b186e529a7e01932bb5c26ef, pos d27961ba6788f7e9bb6d50cc564038abcbe904e5a77deb6cc22c9461c6e01cb3 (saída esperada: conferir em E7-R59-B*-receipts.jsonl)
+ S145 NÃO é replay congelado; não sintetize replays para substituir arquivos ausentes.
+
+Vedados, salvo decisão específica: JIT HTP no aparelho; prefixos HTP de 4/8 blocos; residência B1 nas trocas; dois encoders residentes; T400 forçado na cauda; KV-cache; misturar trechos numa atenção; mudar chunks/PRESERVE; W4/W2; Vulkan/MNN; EXTENDED/ALL/8T como resgate; fallback silencioso.
+
+════════════════════════════════════════════════════════════════════════════
+10. O QUE ESPERO DE VOLTA
+════════════════════════════════════════════════════════════════════════════
+
+1) Para P1: o diff conceitual completo (assinaturas de `prepararEntradaEditor`/`executarEditor`/`EntradaEditor`/`GraniteTailFirstPlan`), a lista de testes JVM com nomes e asserts, o traço de operações esperado (A vs P1) e o formato do recibo. Diga se encontrou algum estado entre trechos, além dos que listei (texts, ladosCtc, spansPorTrecho, lastProgress, onChunk), que impeça antecipar a acústica da cauda.
+2) Para P2 e P3: o plano das medições focais decisivas (arquivos gerados, hashes, emuladores, critérios), e o resultado das verificações estáticas que você puder fazer no PC (headers/strings do AAR pinado).
+3) Uma tabela por proposta: estado (viável no papel / bloqueada / refutada) | evidência | único delta | arquivos/símbolos | controle positivo e negativo | teste que refuta | pedido de ordem necessário.
+4) Qual ÚNICO protótipo você pediria ao Gustavo para implementar primeiro (minha recomendação: P1) e qual resultado mudaria a ordem das demais.
+Não declare ganho a partir de compilação, de micrografo isolado ou de coluna que caiu enquanto abertura, primeiro texto, pico ou ciclo pioraram.

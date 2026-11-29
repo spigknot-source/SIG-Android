@@ -1,0 +1,53 @@
+[
+  {
+    "run_id": "s01",
+    "cenario": "S01",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "modelB": "tiny",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav"
+    }
+  },
+  {
+    "run_id": "s02",
+    "cenario": "S02",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "modelB": "small",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav",
+      "backendA": 0,
+      "backendB": 1,
+      "langA": "pt",
+      "langB": "pt",
+      "langC": "auto"
+    }
+  },
+  {
+    "run_id": "s03",
+    "cenario": "S03",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav"
+    }
+  },
+  {
+    "run_id": "s04",
+    "cenario": "S04",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav"
+    }
+  }
+]

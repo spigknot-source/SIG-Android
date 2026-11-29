@@ -112,9 +112,16 @@ object WhisperNpuOferta {
      * Oferta AUTOMÁTICA (R106): só quando ainda não há pacote em disco. Com o
      * pacote presente e recusado/corrompido, quem decide é a entrada fixa — nada
      * de diálogo de download sozinho em cima de um pacote que já existe.
+     *
+     * R130/T02 — **CPU explícita nunca inicia download**: com preferência de CPU
+     * gravada pelo usuário, a tela não oferece nem baixa nada por conta própria.
+     * A entrada fixa continua abrindo o diálogo (é ação explícita).
      */
-    fun deveOferecerAutomaticamente(armazenamento: Armazenamento, situacao: Situacao): Boolean =
-        situacao == Situacao.AUSENTE && !armazenamento.recusado()
+    fun deveOferecerAutomaticamente(
+        armazenamento: Armazenamento,
+        situacao: Situacao,
+        cpuExplicita: Boolean = false,
+    ): Boolean = situacao == Situacao.AUSENTE && !armazenamento.recusado() && !cpuExplicita
 
     // -------------------------------------------------------------- R115/T02.4
 

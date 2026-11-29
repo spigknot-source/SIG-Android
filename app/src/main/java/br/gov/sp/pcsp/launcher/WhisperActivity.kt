@@ -10,6 +10,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -22,7 +23,11 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.system.Os
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.method.ScrollingMovementMethod
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
@@ -76,8 +81,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
     private lateinit var resumoText: TextView
-    private lateinit var logToggle: TextView
-    private lateinit var logText: TextView
     private lateinit var terminalText: TextView
 
     /**
@@ -100,13 +103,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         }
     }
 
-    private val globalLogPublisher: MainTextCoalescer by lazy {
-        MainTextCoalescer(
-            minIntervalMs = MainTextCoalescer.DEFAULT_MIN_INTERVAL_MS,
-            now = { SystemClock.uptimeMillis() },
-            postDelayed = { delay, action -> logText.postDelayed(action, delay) },
-        ) { text -> logText.text = text }
-    }
     private lateinit var buttonLanguage: TextView
     private lateinit var buttonBackend: TextView
     private lateinit var outputFileName: TextView
@@ -178,6 +174,12 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     private var selectedLanguage = WhisperLanguage.PT
     private var selectedBackend = WhisperBackend.CPU
     private var lastSession: OutputSession? = null
+    /**
+     * O1-R2 — estado das SAÍDAS desta Activity (sessão corrente, órfão e
+     * motivo). A Activity só consulta `WhisperSaidaSessao`: nenhuma regra de
+     * vínculo (Copiar/Compartilhar/Exportar/Salvar/Limpar/recriação) mora aqui.
+     */
+    private var saidaSessao = WhisperSaidaSessao.Estado()
     private lateinit var buttonSelectOutputFolder: ImageButton
     private lateinit var arrowInputOutput: View
     private lateinit var buttonSaveToFolder: ImageButton
@@ -200,6 +202,8 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     // Estados de gravação
     @Volatile private var whiteRecordingActive = false
     private var whiteRecordingThread: Thread? = null
+    private var whiteRecordingOrtModel: String? = null
+    private var whiteRecordingFinishing = false
     private var whiteRecordingPcmFile: File? = null
     private var whiteRecordingWavFile: File? = null
     private var whiteRecordingAudioRecord: AudioRecord? = null
@@ -243,6 +247,18 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     @Volatile private var liveTerminalSnapshot: LiveTerminalSummary? = null
     private var liveTerminalLines: StringBuilder? = null
     @Volatile private var liveReaderReason: String = ""
+    /** O1-R1 B1 (DEF-ORT-008) — texto final da recusa de carga, preservado
+     * através de `stopLiveMicTranscription()` para `completeLiveMicStop()`
+     * não sobrescrever com "finalizada". Nulo fora de recusa. */
+    @Volatile private var liveRecusaTextoFinal: String? = null
+    /** O1-R1 B4 (DEF-ORT-006) — rotas EFETIVAS por chunk do ao vivo ORT
+     * (`htp`/`cpu`/`htp-cpu`); o cartão compõe sem esconder fallback.
+     * O1-R4/B3 — acumulador ordenado COM CONTAGEM (`LiveRotasAcumulador`): o
+     * `Set` anterior devolvia `· 1 trecho` para toda rota. */
+    private val liveRotasEfetivas = LiveRotasAcumulador()
+    /** O1-R1 B4 — modelo ORT do ao vivo (id, p.ex. `whisper-base`) para o
+     * rótulo efetivo (FP16/W8A16). Nulo fora de job ORT. */
+    @Volatile private var liveModeloOrtId: String? = null
     /** R4/C2: o pipeline terminou por cancel (teardown) — entra no retrato. */
     @Volatile private var liveWasCancelled = false
     /**
@@ -268,6 +284,42 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     /** R8/D (integridade) — último texto publicado na UI pelo caminho ao vivo
      * (commit/repair/terminal/incremental); base da promoção sem setText cego. */
     @Volatile private var liveLastPublishedText: String? = null
+    /** R04/Frente C — fronteira `COMMITTED` exibida (`[0, offset)` jamais
+     * reescrita pelo sufixo; zerada por geração/limpeza/cancel). */
+    @Volatile private var liveLastCommittedEndOffset: Int = 0
+    /** R04/Frente B — coalescedor transitório do job (`180 ms`, last-wins,
+     * bypass definitivo, fence por geração; `null` fora de job). */
+    @Volatile private var liveTranscriptCoalescer: LiveTranscriptCoalescer? = null
+    /** R04/Frente C — usuário tocando/arrastando o transcript (preserva scroll). */
+    @Volatile private var liveUserTouchingTranscript: Boolean = false
+    /** R02/Frente B — parcial transitória intra-decode do ORT (nunca no
+     * committer, nunca reescreve COMMITTED). Exibida como cauda após
+     * `committer.displayText()`; zerada ao concluir o chunk. */
+    @Volatile private var liveOrtPartialText: String? = null
+    /** R02/Frente B — geração dona da parcial transitória (fence de sessão). */
+    @Volatile private var liveOrtPartialGen: Long = 0L
+    /** R03/Frente C — política da prévia adaptativa do job (`null` = desligada
+     * em `B0`/`C1`; comportamento idêntico à R02). */
+    @Volatile private var livePreviewPolicy: LivePreviewPolicy? = null
+    /** R03/Frente C — estabilizador da cauda de prévia (mesmo slot transitório
+     * da R02, com fence por geração e `openStartSample`/sequência). */
+    private var livePreviewStabilizer: LivePreviewTextStabilizer? = null
+    /** R03/Frente C — geração dona da cauda de prévia (fence de sessão). */
+    @Volatile private var livePreviewGen: Long = 0L
+    /** R03/Frente C — `openStartSample` da prévia exibida (fence por segmento). */
+    @Volatile private var livePreviewOpenStart: Long = -1L
+    /** R03/Frente C — texto de prévia estabilizado em exibição (cauda). */
+    @Volatile private var livePreviewText: String? = null
+    /** R03/Frente C — `true` enquanto uma prévia ORT decodifica no worker;
+     * o `onPartialText` intra-decode é suprimido nesse intervalo (a prévia
+     * entrega o resultado ao fim da janela curta, sem parcial intermediária). */
+    @Volatile private var livePreviewRunning: Boolean = false
+    /** R03/Frente C — decode ORT já preparado, reutilizado pela prévia sem
+     * recarregar modelo e sem trocar hardware (`null` = rota CPP). */
+    @Volatile private var liveOrtDecodeForPreview: ((ByteArray, () -> Boolean) -> LiveChunkResult)? = null
+    /** R02/Frente C — posição de áudio coberta até o momento (ms, max
+     * `uniqueEndSample/16` publicado). Base do `covered_audio_ms`/`lag`. */
+    @Volatile private var liveCoveredAudioMs: Long = 0L
     @Volatile private var liveDecodeWallMsTotal: Long = 0L
     @Volatile private var liveDecodeWindowsCount: Int = 0
     /** R13/F1 — `attempt_id` do log de reparo (por job; NÃO é política de
@@ -379,6 +431,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        retireLegacyGlobalLog()
         keepContentInsideSystemBars()
         setContentView(R.layout.activity_whisper)
         // R14/§1.1 — a reentrega ficou DEPOIS das ligações de view (abaixo): aqui o
@@ -397,8 +450,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         // R14/§1.1 — reentrega do que ficou sem confirmação (Activity recriada/
         // após erro). Precisa rodar DEPOIS de `resumoText` estar ligado.
         runCatching { recuperarEntregasPendentes() }
-        logToggle = findViewById(R.id.log_toggle)
-        logText = findViewById(R.id.log_text)
         terminalText = findViewById(R.id.terminal_text)
         buttonLanguage = findViewById(R.id.button_language)
         buttonBackend = findViewById(R.id.button_backend)
@@ -489,9 +540,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                 .show()
         }
 
-        logText.text = readGlobalLog()
 
-        logText.movementMethod = ScrollingMovementMethod.getInstance()
         terminalText.movementMethod = ScrollingMovementMethod.getInstance()
         terminalText.setOnTouchListener { view, event ->
             view.parent.requestDisallowInterceptTouchEvent(true)
@@ -501,12 +550,15 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             if (event.action == MotionEvent.ACTION_UP) view.performClick()
             false
         }
-        logText.setOnTouchListener { view, event ->
-            view.parent.requestDisallowInterceptTouchEvent(true)
-            if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
-                view.parent.requestDisallowInterceptTouchEvent(false)
+        // R04/Frente C — preserva scroll manual: rastreia toque/arrasto sem
+        // consumir o evento (retorna false para manter scroll/seleção).
+        liveTranscriptText.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                    liveUserTouchingTranscript = true
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                    liveUserTouchingTranscript = false
             }
-            if (event.action == MotionEvent.ACTION_UP) view.performClick()
             false
         }
         buttonRecordingAction.setOnClickListener {
@@ -516,7 +568,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             if (liveMicActive) stopLiveMicTranscription() else startLiveMicTranscription()
         }
         buttonClearTranscript.setOnClickListener {
-            liveTranscriptText.setText("")
+            limparTranscricaoVisivel()
         }
         buttonCopyLiveTranscript.setOnClickListener {
             copyTranscriptToClipboard()
@@ -550,7 +602,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
 
         buttonLanguage.text = selectedLanguage.shortLabel
         refreshSelectors()
-        logToggle.visibility = View.GONE
         val exitHandler = installCancelAndExitGuard(
             isTaskRunning = { isTranscribing || isBusy || whiteRecordingActive || liveMicActive },
             cancelTask = { cancelRunningTaskForExit() }
@@ -585,6 +636,10 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         buttonVad.setOnClickListener { showVadMenu() }
 
         updateTranscribeEnabled()
+
+        // O1-R2 (DEF-WCPP-008) — recriação da Activity: a sessão de saída volta
+        // junto com o texto (ou o texto entra marcado como órfão, com motivo).
+        runCatching { restaurarSaidaDepoisDeRecriar(savedInstanceState) }
 
         // R11/D4 — pedido de POST_NOTIFICATIONS: SÓ em produção (no lab o diálogo
         // do sistema roubaria o foco do roteiro; a célula mede o FGS, não a
@@ -631,6 +686,10 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     }
 
     private var npuDialogoAberto = false
+
+    /** R129/T03f — oferta/download do pacote NPU do MODELO (menores FP16). */
+    private var npuFloatDialogoAberto = false
+    private var npuFloatDownloadActive = false
 
     /** Situação do pacote da NPU para a entrada fixa (R106). */
     private fun situacaoNpu(): WhisperNpuOferta.Situacao {
@@ -710,6 +769,159 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
      * roda a verificação completa por SHA sem baixar nada; "Reinstalar aceleração
      * NPU" é o download explícito de sempre; "Agora não" mantém a CPU.
      */
+    /**
+     * R129/T03f — oferta de download do pacote NPU **do modelo** (menores FP16).
+     *
+     * Mostra o plano com os bytes reais do ZIP do modelo, o espaço necessário e o
+     * aviso de rede; "Agora não" (ou Voltar) mantém a CPU e não grava preferência.
+     */
+    private fun oferecerAceleracaoNpuFloat(modelo: String) {
+        if (npuFloatDialogoAberto || npuFloatDownloadActive || isFinishing || isDestroyed) return
+        val contrato = WhisperNpuFloatPacotes.contratoComPacote(modelo) ?: return
+        npuFloatDialogoAberto = true
+        val qairt = QairtDependencyManager.isInstalled(this)
+        val plano = planoFloatParaDialogo(modelo, qairt)
+        val baixarBytes = plano.arquivos.sumOf { it.bytes }
+        val livre = DownloadSizeFormat.legivel(
+            contrato.zipBytes + contrato.zipBytes + 96L * 1024 * 1024 +
+                if (qairt) 0L else QairtDependencyManager.downloadSize() + 148L * 1024 * 1024,
+        )
+        val rede = runCatching { WhisperOrtNpuPacote.politicaDeRede(this) }.getOrNull()
+        val avisoRede = when (rede) {
+            null -> ""
+            "rede medida" ->
+                "\n\nAtenção: a rede atual é MEDIDA (dados móveis). " +
+                    "O download consome ${DownloadSizeFormat.legivel(baixarBytes)} da sua franquia."
+            else -> "\n\nAgora não há rede adequada ($rede). Você pode repetir a ação no Wi-Fi."
+        }
+        status.text = "Aceleração NPU de ${contrato.id} disponível neste aparelho."
+        DownloadPlanDialog.confirmar(
+            activity = this,
+            plano = plano,
+            negativo = "Agora não",
+            positivo = "Baixar",
+            prefacio = "A opção NPU usa o pacote de ${contrato.id} (${contrato.tipo.rotulo}, " +
+                "${contrato.melBins} bins mel). Até concluir a instalação, a transcrição usa a CPU.",
+            sufixo = "Espaço livre necessário: $livre.$avisoRede",
+            aoNegar = { npuFloatDialogoAberto = false },
+            aoCancelar = { npuFloatDialogoAberto = false },
+        ) {
+            npuFloatDialogoAberto = false
+            baixarPacoteNpuFloat(modelo)
+        }
+    }
+
+    /**
+     * R129/T03f — plano de download do modelo no formato da tela.
+     *
+     * Os bytes vêm do contrato (ZIP congelado na T02); o QAIRT só entra quando
+     * ainda não está instalado — o pacote do modelo nunca repete o runtime.
+     */
+    private fun planoFloatParaDialogo(modelo: String, qairtInstalado: Boolean): DownloadSizeFormat.Plano {
+        val contrato = WhisperNpuFloatPacotes.contratoComPacote(modelo)
+        val plano = WhisperNpuModelos.planoDeDownload(modelo, qairtInstalado, QairtDependencyManager.downloadSize())
+        return DownloadSizeFormat.Plano(
+            rotulo = "Aceleração NPU (${contrato?.id ?: modelo})",
+            arquivos = plano.itens.map { DownloadSizeFormat.Arquivo(it.nome, it.bytes) },
+        )
+    }
+
+    /** Download + verificação + staging + promoção do pacote float do modelo. */
+    private fun baixarPacoteNpuFloat(modelo: String) {
+        if (npuFloatDownloadActive) return
+        val contrato = WhisperNpuFloatPacotes.contratoComPacote(modelo) ?: return
+        npuFloatDownloadActive = true
+        val qairtInstalado = QairtDependencyManager.isInstalled(this)
+        val plano = planoFloatParaDialogo(modelo, qairtInstalado)
+        val cancelado = AtomicBoolean(false)
+        // R133/T02 (B5) — a fase observada manda no diálogo: a partir de
+        // `PROMOVENDO` não existe mais cancelamento, e um toque tardio NÃO pode
+        // gravar "cancelado" nem esconder `REVERTIDO_FALHOU`/caminho do backup.
+        var faseInstalador = WhisperNpuFloatInstalador.Fase.BAIXANDO
+        val progresso = DownloadPlanDialog.progresso(
+            activity = this,
+            plano = plano,
+            titulo = "Ativando aceleração NPU (${contrato.id})",
+            cancelavel = true,
+            negativo = "Cancelar",
+            aoCancelar = {
+                val decisao = WhisperNpuDialogoPromocao.decidir(
+                    fase = WhisperNpuDialogoPromocao.de(faseInstalador),
+                    toqueDoUsuario = true,
+                )
+                if (decisao.toqueAceito) {
+                    cancelado.set(true)
+                } else {
+                    // Toque depois do ponto de commit: registra a mensagem real e
+                    // NÃO fecha o token.
+                    status.text = decisao.mensagem
+                }
+            },
+        )
+        status.text = "Baixando o pacote da NPU de ${contrato.id}…"
+        Thread {
+            val resultado = runCatching {
+                if (!qairtInstalado) {
+                    QairtDependencyManager.install(this) { p ->
+                        runOnUiThread { progresso.atualizarPacote(p.downloaded, p.total, p.stage, p.baixando) }
+                    }.getOrThrow()
+                }
+                if (cancelado.get()) throw WhisperNpuFloatInstalador.Cancelado()
+                WhisperNpuFloatInstalador.instalar(this, modelo, cancelado = { cancelado.get() }) { p ->
+                    runOnUiThread {
+                        faseInstalador = p.fase
+                        progresso.atualizarPacote(p.baixados, p.total, p.fase.name.lowercase(), p.fase == WhisperNpuFloatInstalador.Fase.BAIXANDO)
+                        val decisao = WhisperNpuDialogoPromocao.decidir(
+                            fase = WhisperNpuDialogoPromocao.de(p.fase),
+                            toqueDoUsuario = false,
+                        )
+                        if (!decisao.ofereceCancelar) progresso.naoCancelaMais(decisao.rotuloNegativo ?: "Fechar")
+                    }
+                }.getOrThrow()
+                plano.totalBytes
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                npuFloatDownloadActive = false
+                resultado.fold(
+                    onSuccess = { total ->
+                        progresso.concluirContinuando(total)
+                        selectOrtHardware(WhisperSelectors.Hardware.NPU)
+                        status.text = "Aceleração NPU de ${contrato.id} pronta."
+                        refreshSelectors()
+                    },
+                    onFailure = { falha ->
+                        progresso.fechar()
+                        // R133/T02 (B5) — o desfecho REAL manda na mensagem: só é
+                        // "cancelado" quando o cancelamento aconteceu antes do ponto
+                        // de commit; `RollbackNaoProvado` mostra o caminho do backup.
+                        val desfechoDialogo = when (falha) {
+                            is WhisperNpuFloatInstalador.Cancelado,
+                            is WhisperNpuFloatInstalador.CanceladoAntesDoCommit,
+                            -> WhisperNpuDialogoPromocao.Fase.CANCELADO
+                            is WhisperNpuFloatInstalador.RollbackNaoProvado ->
+                                WhisperNpuDialogoPromocao.Fase.REVERTIDO_FALHOU
+                            else -> WhisperNpuDialogoPromocao.Fase.FALHOU
+                        }
+                        val decisao = WhisperNpuDialogoPromocao.decidir(
+                            fase = WhisperNpuDialogoPromocao.de(faseInstalador),
+                            toqueDoUsuario = cancelado.get(),
+                            desfecho = desfechoDialogo,
+                        )
+                        val mensagem = falha.message ?: falha.javaClass.simpleName
+                        status.text = if (decisao.gravaCancelado) {
+                            "Download do pacote de ${contrato.id} cancelado; a transcrição segue na CPU."
+                        } else {
+                            "Falha ao instalar a NPU de ${contrato.id}: $mensagem " +
+                                "(a transcrição segue na CPU)."
+                        }
+                        refreshSelectors()
+                    },
+                )
+            }
+        }.start()
+    }
+
     private fun dialogoPacoteRecusado(
         situacao: WhisperNpuOferta.Situacao,
         hardware: WhisperSelectors.Hardware,
@@ -871,7 +1083,8 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         // R9/B2: nada de texto final preso na janela de coalescência — o dump
         // final do lab lê o widget do terminal.
         terminalPublisher.flush()
-        globalLogPublisher.flush()
+        // R04/Frente B — teardown: descarta transitória pendente (fence).
+        liveTranscriptCoalescer?.cancelPending()
         // R5/A3: CANCELAMENTO EFETIVO da sessão que está em inferência/carga —
         // encaminhado ao BINDING do job (por token; inclui init pendente, que
         // registra o pedido e o encaminha quando o owner nasce). Nunca atinge a
@@ -1052,14 +1265,20 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         // Aceitar cria o pedido CPP DESTA entrada com override explícito (a
         // preferência geral continua ORT); recusar não mexe em nada. BUSY, dreno e
         // cancelamento nunca chegam aqui (ver `isFallbackElegivel`).
+        val alvo = data.data ?: uriEscolhida ?: return
+        val itensConsentidos = selectedItems.toList()
+        val modeloConsentido = selectedModel
+        val entrada = if (itensConsentidos.size > 1) "este lote" else "este arquivo"
         dialogoFallbackEmExibicao = android.app.AlertDialog.Builder(this)
-            .setTitle("Nao foi possivel usar o ORT")
-            .setMessage("$motivo\n\nUsar o whisper.cpp para este arquivo?")
+            .setTitle("Não foi possível usar o ORT")
+            .setMessage("$motivo\n\nUsar o whisper.cpp para $entrada?")
             .setPositiveButton("Usar whisper.cpp") { dialogo, _ ->
-                val alvo = data.data ?: uriEscolhida
-                cppParaEstaEntrada = alvo
-                loadPickedMedia(data)
-                transcribeSelectedMedia()
+                if (uriEscolhida == alvo && selectedItems == itensConsentidos && selectedModel == modeloConsentido) {
+                    cppParaEstaEntrada = alvo
+                    transcribeSelectedMedia()
+                } else {
+                    status.text = "A seleção mudou. Inicie a transcrição novamente."
+                }
                 dialogo.dismiss()
                 dialogoFallbackEmExibicao = null
             }
@@ -1084,7 +1303,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
 
         if (selectedItems.isEmpty()) return
 
-        resetModelSelection()
+        uriEscolhida = selectedItems.first().uri
         selectedFileView.text = selectedSummary()
         selectedFileView.visibility = View.VISIBLE
         buttonSelectOutputFolder.visibility = View.VISIBLE
@@ -1098,12 +1317,11 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         buttonLanguage.visibility = View.VISIBLE
         buttonBackend.visibility = View.VISIBLE
         buttonTranscribe.visibility = View.VISIBLE
-        status.text = "Escolha um modelo."
+        status.text = "Mídia selecionada."
         clearOutput()
         updateTranscribeEnabled()
-        // R22/Q1 — ORDEM CORRETA: o picker acabou de zerar a seleção
-        // (resetModelSelection). A seleção pedida pela bancada entra AGORA, na
-        // main thread, e não antes da mídia chegar.
+        // A mídia não muda o modelo escolhido. Só o laboratório pode aplicar
+        // uma seleção pendente depois de receber a mídia.
         runCatching { WhisperLabSeams.applyPendingModelSelection(this) }
     }
 
@@ -1135,7 +1353,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             return
         }
 
-        resetModelSelection()
+        uriEscolhida = selectedItems.first().uri
         selectedFileView.text = selectedSummary()
         selectedFileView.visibility = View.VISIBLE
         buttonSelectOutputFolder.visibility = View.VISIBLE
@@ -1149,7 +1367,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         buttonLanguage.visibility = View.VISIBLE
         buttonBackend.visibility = View.VISIBLE
         buttonTranscribe.visibility = View.VISIBLE
-        status.text = "Escolha um modelo."
+        status.text = "Mídia selecionada."
         clearOutput()
         updateTranscribeEnabled()
     }
@@ -1169,12 +1387,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         } else {
             "${selectedItems.size} arquivos: ${selectedItems.take(3).joinToString(", ") { it.name }}"
         }
-    }
-
-    private fun resetModelSelection() {
-        modelImportSelection.invalidate()
-        selectedModel = null
-        buttonModel.text = "Modelo"
     }
 
     private fun openMediaPicker() {
@@ -1366,7 +1578,12 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
 
     private fun showLanguageMenu() {
         PopupMenu(this, buttonLanguage).apply {
-            WhisperLanguage.values().forEach { language -> menu.add(language.label) }
+            val ort = WhisperOrtRoute.isEnabled(this@WhisperActivity)
+            WhisperLanguage.values().forEach { language ->
+                val indisponivel = ort && language.code !in setOf("pt", "en", "es")
+                menu.add(if (indisponivel) "${language.label} — só Whisper.cpp" else language.label)
+                    .isEnabled = !indisponivel
+            }
             setOnMenuItemClickListener { item ->
                 selectedLanguage = WhisperLanguage.values().first { it.label == item.title.toString() }
                 buttonLanguage.text = selectedLanguage.shortLabel
@@ -1506,13 +1723,16 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         WhisperOrtModelCatalog::modeloParaPedido,
     )
 
-    private fun hardwareChoice(hardware: WhisperSelectors.Hardware): WhisperSelectors.Choice =
-        WhisperSelectors.choice(
-            hardware,
-            admittedNpu(),
-            modeloEfetivoDoDespacho() == WhisperOrtModelCatalog.MODEL,
-            verifiedNpuVersion(),
+    private fun hardwareChoice(hardware: WhisperSelectors.Hardware): WhisperSelectors.Choice {
+        val modelo = modeloEfetivoDoDespacho()
+        return WhisperSelectors.choiceParaModelo(
+            modeloEfetivo = modelo,
+            hardware = hardware,
+            admitted = admittedNpu(),
+            turboVerificado = verifiedNpuVersion(),
+            floatPronto = WhisperNpuFloatPacotes.prontoRapido(this, modelo),
         )
+    }
 
     /**
      * Hardware da TELA (rótulo e menu): o mesmo que o despacho usaria.
@@ -1520,12 +1740,16 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
      * R124/T02 — antes calculava o "turbo" pelo `selectedModel`; agora pelo
      * modelo EFETIVO do despacho ([modeloEfetivoDoDespacho]).
      */
-    private fun ortHardware(): WhisperSelectors.Hardware = WhisperSelectors.effectiveParaModelo(
-        WhisperSelectors.Hardware.fromPreference(selectorPrefs.getString("ort_hardware", null)),
-        admittedNpu(),
-        modeloEfetivoDoDespacho(),
-        verifiedNpuVersion(),
-    )
+    private fun ortHardware(): WhisperSelectors.Hardware {
+        val modelo = modeloEfetivoDoDespacho()
+        return WhisperSelectors.effectiveParaModelo(
+            WhisperSelectors.Hardware.fromPreference(selectorPrefs.getString("ort_hardware", null)),
+            admittedNpu(),
+            modelo,
+            verifiedNpuVersion(),
+            floatPronto = WhisperNpuFloatPacotes.prontoRapido(this, modelo),
+        )
+    }
 
     /**
      * Hardware de um JOB: sempre pelo modelo EFETIVO resolvido no despacho.
@@ -1541,6 +1765,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             admittedNpu(),
             modeloEfetivo,
             verifiedNpuVersion(),
+            floatPronto = WhisperNpuFloatPacotes.prontoRapido(this, modeloEfetivo),
         )
 
     /**
@@ -1590,25 +1815,73 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     private fun refreshSelectors() {
         val ort = WhisperOrtRoute.isEnabled(this)
         buttonEngine.text = if (ort) "Onnx RT" else "Whisper.cpp"
-        buttonBackend.text = if (ort) ortHardware().label else selectedBackend.shortLabel
+        buttonBackend.text = if (ort) rotuloHardwareDaTela() else selectedBackend.shortLabel
         buttonThreads.text = getString(R.string.whisper_threads_value, WhisperOrtRoute.threadsEfetivos(this))
         buttonVad.text = vadSelection().label
         cppDecodingControls.visibility = if (ort) View.GONE else View.VISIBLE
     }
 
+    /**
+     * O1-R3/B3 (resíduo da O1-R1) — RÓTULO do hardware na tela.
+     *
+     * Com `HYBRID` salvo em modelo MENOR o rótulo mostrava `CPU`: a escolha do
+     * usuário desaparecia da UI. O rótulo sai da MESMA decisão do despacho
+     * ([WhisperHybridDecision.resolver]): `NPU→CPU (indisponível para <modelo>)`,
+     * nunca `CPU` por conversão silenciosa.
+     */
+    private fun rotuloHardwareDaTela(): String {
+        val modelo = modeloEfetivoDoDespacho()
+        return WhisperHybridDecision.rotuloTela(
+            modeloEfetivo = modelo,
+            salvo = WhisperSelectors.Hardware.fromPreference(selectorPrefs.getString("ort_hardware", null)),
+            admitted = admittedNpu(),
+            turboVerificado = verifiedNpuVersion(),
+            floatPronto = WhisperNpuFloatPacotes.prontoRapido(this, modelo),
+        )
+    }
+
+    /** O1-R3/B3 — a escolha HYBRID está inválida para o modelo efetivo? */
+    private fun recusaHibridaDoModelo(): WhisperHybridDecision.Saida.Recusa? {
+        val modelo = modeloEfetivoDoDespacho()
+        val saida = WhisperHybridDecision.resolver(
+            modeloEfetivo = modelo,
+            salvo = WhisperSelectors.Hardware.fromPreference(selectorPrefs.getString("ort_hardware", null)),
+            admitted = admittedNpu(),
+            turboVerificado = verifiedNpuVersion(),
+            floatPronto = WhisperNpuFloatPacotes.prontoRapido(this, modelo),
+        )
+        return saida as? WhisperHybridDecision.Saida.Recusa
+    }
+
     private fun showBackendMenu() {
         PopupMenu(this, buttonBackend).apply {
             if (WhisperOrtRoute.isEnabled(this@WhisperActivity)) {
+                // O1-R3/B3 — a entrada `HYBRID` em modelo MENOR mostra o estado
+                // real (`NPU→CPU (indisponível para <modelo>)`), nunca o rótulo
+                // genérico com motivo de outra escolha.
+                val recusaHibrida = recusaHibridaDoModelo()
                 for (hardware in WhisperSelectors.Hardware.entries) {
                     val choice = hardwareChoice(hardware)
                     val reason = choice.reason
-                    val label = if (reason == null) hardware.label else "${hardware.label} — $reason"
-                    menu.add(label).setEnabled(reason == null).setOnMenuItemClickListener {
+                    val hibridaInvalida =
+                        hardware == WhisperSelectors.Hardware.HYBRID && recusaHibrida != null
+                    val label = when {
+                        hibridaInvalida -> rotuloHardwareDaTela()
+                        reason == null -> hardware.label
+                        else -> "${hardware.label} — $reason"
+                    }
+                    menu.add(label).setEnabled(!hibridaInvalida && reason == null)
+                        .setOnMenuItemClickListener {
                         when (hardwareChoice(hardware)) {
                             WhisperSelectors.Choice.READY -> selectOrtHardware(hardware)
                             WhisperSelectors.Choice.DOWNLOAD -> {
                                 selectOrtHardware(WhisperSelectors.Hardware.CPU)
-                                oferecerAceleracaoNpu(hardware)
+                                val modeloDoPacote = modeloEfetivoDoDespacho()
+                                if (WhisperNpuFloatPacotes.contratoComPacote(modeloDoPacote) != null) {
+                                    oferecerAceleracaoNpuFloat(modeloDoPacote!!)
+                                } else {
+                                    oferecerAceleracaoNpu(hardware)
+                                }
                             }
                             else -> refreshSelectors()
                         }
@@ -1733,6 +2006,20 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         }
         val rota = hardware?.let { "ORT/$it" } ?: "ORT"
         val resumo = "$rota [$rotulo] ${texto.length} caracteres"
+        // O1-R2 (DEF-WCPP-009) — a rota de arquivo ORT também publica a sessão
+        // de saída (texto + transcricoes.txt/html + log + terminal + saida.json),
+        // com a identidade do RECIBO: jobId/geração/SHA da entrada. Antes, o
+        // Exportar/Salvar depois de uma transcrição ORT morria em silêncio.
+        if (texto.isNotBlank()) {
+            val reciboDaSaida = resultado.recibo
+            publicarSaidaDaRota(
+                origem = WhisperSaidaSessao.Origem.ARQUIVO,
+                jobId = reciboDaSaida?.jobId ?: "ort-sem-recibo",
+                geracao = reciboDaSaida?.generation ?: currentSessionGeneration,
+                texto = texto,
+                logLinhas = listOf("rota=$rota", "outcome=$rotulo", "hardware=${hardware ?: "?"}"),
+            )
+        }
         WhisperOrtRoute.avisar(this, detalhe?.let { "$resumo - $it" } ?: resumo)
         // Recibo da PRÓPRIA tentativa (não o global): o global confirmava o job mais
         // recente e deixava o exibido pendente. Terminais sem texto (NO_SPEECH,
@@ -1749,6 +2036,12 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             }
         } else {
             WhisperOrtRoute.confirmarEntrega(this, recibo)
+        }
+        // O1-R3/B1 (DEF-WCPP-015) — terminal da rota ORT sem sessão publicada
+        // (recusa, falha, cancelamento ou texto vazio): as ações continuam
+        // recusando com o motivo do terminal; a sessão anterior não volta.
+        if (texto.isBlank()) {
+            encerrarSaidaSemSessao(detalhe ?: "Resultado ORT sem texto: $rotulo")
         }
     }
 
@@ -1864,6 +2157,310 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             }
             .setNegativeButton("Cancelar", null)
             .show()
+    }
+
+    /**
+     * O1-R1 B2 — ATIVAR para o microfone branco: sem redownload; aceito, ativa
+     * e inicia a gravação na mesma seleção. Recusar mantém estado e mensagem.
+     */
+    private fun oferecerAtivarMicBranco(efetivo: String, injected: LivePcmSource?) {
+        if (isFinishing || isDestroyed) return
+        val totalMb = WhisperOrtModelCatalog.tamanhoPacoteBytes(efetivo) / 1_048_576L
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Modelo ORT já instalado")
+            .setMessage(
+                "Modelo $efetivo ($totalMb MB, já instalado e válido). " +
+                    "Ativar e começar a gravar?",
+            )
+            .setPositiveButton("Usar $efetivo instalado") { dialogo, _ ->
+                dialogo.dismiss()
+                ativarOrtParaMic(efetivo, continuar = { beginWhiteRecording(injected) })
+            }
+            .setNegativeButton("Cancelar") { dialogo, _ ->
+                dialogo.dismiss()
+                status.text = "Ativação cancelada ($efetivo). Nada foi gravado."
+            }
+            .show()
+    }
+
+    /**
+     * O1-R1 B2 — BAIXAR para o microfone branco: aceito, baixa e inicia a
+     * gravação na mesma seleção. Recusar mantém estado e mensagem.
+     */
+    private fun oferecerDownloadMicBranco(efetivo: String, injected: LivePcmSource?) {
+        if (isFinishing || isDestroyed) return
+        val totalMb = WhisperOrtModelCatalog.tamanhoPacoteBytes(efetivo) / 1_048_576L
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Modelo ORT não instalado")
+            .setMessage(
+                "Modelo $efetivo ($totalMb MB). Baixar e começar a gravar?",
+            )
+            .setPositiveButton("Baixar $efetivo ($totalMb MB)") { dialogo, _ ->
+                dialogo.dismiss()
+                baixarOrtParaMic(efetivo, continuar = { beginWhiteRecording(injected) })
+            }
+            .setNegativeButton("Cancelar") { dialogo, _ ->
+                dialogo.dismiss()
+                status.text = "Download cancelado ($efetivo). Nada foi gravado."
+            }
+            .show()
+    }
+
+    /**
+     * O1-R1 B2 — ATIVAR para o microfone vermelho: sem redownload; aceito,
+     * ativa e inicia o ao vivo na mesma seleção.
+     */
+    private fun oferecerAtivarMicVermelho(efetivo: String) {
+        if (isFinishing || isDestroyed) return
+        val totalMb = WhisperOrtModelCatalog.tamanhoPacoteBytes(efetivo) / 1_048_576L
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Modelo ORT já instalado")
+            .setMessage("Modelo $efetivo ($totalMb MB, já instalado e válido). Ativar e começar o ao vivo?")
+            .setPositiveButton("Usar $efetivo instalado") { dialogo, _ ->
+                dialogo.dismiss()
+                ativarOrtParaMic(efetivo, continuar = { startLiveMicTranscription() })
+            }
+            .setNegativeButton("Cancelar") { dialogo, _ ->
+                dialogo.dismiss()
+                status.text = "Ativação cancelada ($efetivo). Nada foi iniciado."
+            }
+            .show()
+    }
+
+    /**
+     * O1-R1 B2 — BAIXAR para o microfone vermelho: aceito, baixa e inicia o
+     * ao vivo na mesma seleção.
+     */
+    private fun oferecerDownloadMicVermelho(efetivo: String) {
+        if (isFinishing || isDestroyed) return
+        val totalMb = WhisperOrtModelCatalog.tamanhoPacoteBytes(efetivo) / 1_048_576L
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Modelo ORT não instalado")
+            .setMessage("Modelo $efetivo ($totalMb MB). Baixar e começar o ao vivo?")
+            .setPositiveButton("Baixar $efetivo ($totalMb MB)") { dialogo, _ ->
+                dialogo.dismiss()
+                baixarOrtParaMic(efetivo, continuar = { startLiveMicTranscription() })
+            }
+            .setNegativeButton("Cancelar") { dialogo, _ ->
+                dialogo.dismiss()
+                status.text = "Download cancelado ($efetivo). Nada foi iniciado."
+            }
+            .show()
+    }
+
+    /** O1-R1 B2 — ativa o pacote e continua no mic; falha cai no download. */
+    private fun ativarOrtParaMic(efetivo: String, continuar: () -> Unit) {
+        if (isFinishing || isDestroyed) return
+        val attempt = WhisperOrtDownloadOwner.begin()
+        if (attempt == null) {
+            status.text = "Uma operação ORT ainda está em andamento; aguarde o encerramento."
+            return
+        }
+        val app = applicationContext
+        Thread({
+            try {
+                val ativado = WhisperOrtPackageInstaller.ativar(
+                    WhisperOrtPackageFlow.raiz(app),
+                    WhisperOrtModelCatalog.identity(efetivo),
+                    WhisperOrtModelCatalog.conjuntoPara(efetivo),
+                    withPublication = { action ->
+                        attempt.publish(action) ?: WhisperOrtPackageInstaller.Outcome.Refused("CANCELADO", "cancelado antes de ativar")
+                    },
+                )
+                runOnUiThread {
+                    WhisperOrtDownloadOwner.finish(attempt)
+                    if (isDestroyed || isFinishing) return@runOnUiThread
+                    when (ativado) {
+                        is WhisperOrtPackageInstaller.Outcome.Ready -> {
+                            status.text = "Modelo ORT pronto ($efetivo)."
+                            continuar()
+                        }
+                        is WhisperOrtPackageInstaller.Outcome.Refused ->
+                            status.text = "Modelo ORT inválido ($efetivo): ${ativado.detail}"
+                    }
+                }
+            } catch (falha: Throwable) {
+                WhisperOrtDownloadOwner.finish(attempt)
+                runOnUiThread {
+                    if (!isDestroyed && !isFinishing) {
+                        status.text = "Ativação ORT falhou ($efetivo): ${falha.message}"
+                    }
+                }
+            }
+        }, "whisper-ort-ativar-mic").apply { isDaemon = true }.start()
+    }
+
+    /** O1-R1 B2 — baixa o pacote e continua no mic; nada automático sem aceite. */
+    private fun baixarOrtParaMic(efetivo: String, continuar: () -> Unit) {
+        if (isFinishing || isDestroyed) return
+        val attempt = WhisperOrtDownloadOwner.begin()
+        if (attempt == null) {
+            status.text = "Uma operação ORT ainda está em andamento; aguarde o encerramento."
+            return
+        }
+        val dialogo = android.app.AlertDialog.Builder(this)
+            .setTitle("Baixando modelo ORT ($efetivo)")
+            .setMessage("pedido: microfone → pacote: $efetivo")
+            .setNegativeButton("Cancelar") { _, _ -> attempt.cancel() }
+            .setCancelable(false).show()
+        val app = applicationContext
+        Thread({
+            try {
+                val staging = java.io.File(app.filesDir, "ort-staging-mic-${attempt.id}")
+                val entradas = WhisperOrtModelCatalog.conjuntoPara(efetivo)
+                val identidade = WhisperOrtModelCatalog.identity(efetivo)
+                val baixado = WhisperOrtModelDownload.baixar(
+                    entradas, staging,
+                    urlDe = { nome -> WhisperOrtModelDownload.urlDe(efetivo, nome) },
+                    isCancelada = attempt::isCancelled,
+                    onProgresso = { p ->
+                        runOnUiThread {
+                            if (!isDestroyed && !isFinishing) {
+                                dialogo.setMessage("${p.arquivoAtual}: ${p.baixadosTotal / 1_048_576} de ${p.total / 1_048_576} MB")
+                            }
+                        }
+                    },
+                )
+                val instalado = if (baixado is WhisperOrtModelDownload.Resultado.Pronto && !attempt.isCancelled()) {
+                    WhisperOrtPackageInstaller.install(
+                        baixado.staging, WhisperOrtPackageFlow.raiz(app), identidade,
+                        entradas, isCancelled = attempt::isCancelled,
+                        withPublication = { action ->
+                            attempt.publish(action) ?: WhisperOrtPackageInstaller.Outcome.Refused("CANCELADO", "cancelado antes de ativar")
+                        },
+                    )
+                } else null
+                runOnUiThread {
+                    dialogo.dismiss()
+                    WhisperOrtDownloadOwner.finish(attempt)
+                    if (isDestroyed || isFinishing) return@runOnUiThread
+                    when {
+                        attempt.isCancelled() || baixado is WhisperOrtModelDownload.Resultado.Cancelado ->
+                            status.text = "Download ORT cancelado ($efetivo). Nada foi iniciado."
+                        instalado is WhisperOrtPackageInstaller.Outcome.Ready -> {
+                            status.text = "Modelo ORT pronto ($efetivo)."
+                            continuar()
+                        }
+                        else -> status.text = when {
+                            baixado is WhisperOrtModelDownload.Resultado.Falhou -> "Download ORT: ${baixado.motivo}"
+                            instalado is WhisperOrtPackageInstaller.Outcome.Refused -> "Pacote ORT: ${instalado.detail}"
+                            else -> "Download ORT não concluído."
+                        }
+                    }
+                }
+            } catch (falha: Throwable) {
+                runOnUiThread {
+                    runCatching { dialogo.dismiss() }
+                    WhisperOrtDownloadOwner.finish(attempt)
+                    if (!isDestroyed && !isFinishing) {
+                        status.text = "Download ORT falhou ($efetivo): ${falha.message}"
+                    }
+                }
+            }
+        }, "whisper-ort-baixar-mic").apply { isDaemon = true }.start()
+    }
+
+    /**
+     * O1-R1 B3 — recusa explícita do HYBRID em modelo menor (arquivo).
+     * Sem job em CPU sozinho; a escolha salva a preferência só no toque e
+     * redispatcha na mesma entrada. Cancelar mantém a preferência intacta.
+     */
+    private fun oferecerEscolhaHybridArquivo(
+        uri: android.net.Uri,
+        modeloPedido: String?,
+        efetivo: String,
+        recusa: WhisperHybridDecision.Saida.Recusa,
+    ) {
+        if (isFinishing || isDestroyed) return
+        val temNpu = recusa.opcoes.contains(WhisperSelectors.Hardware.NPU)
+        val dialogo = android.app.AlertDialog.Builder(this)
+            .setTitle("Hardware inválido para este modelo")
+            .setMessage("${recusa.mensagem} (pedido NPU→CPU). Escolha como continuar; nada foi iniciado.")
+            .setPositiveButton("Usar CPU") { d, _ ->
+                d.dismiss()
+                selectOrtHardware(WhisperSelectors.Hardware.CPU)
+                despacharOrt(uri, null, modeloPedido, efetivo)
+            }
+            .setNegativeButton("Cancelar") { d, _ ->
+                d.dismiss()
+                status.text = "${recusa.mensagem}. Job não iniciado; preferência mantida."
+            }
+        if (temNpu) {
+            dialogo.setNeutralButton("Usar NPU") { d, _ ->
+                d.dismiss()
+                selectOrtHardware(WhisperSelectors.Hardware.NPU)
+                despacharOrt(uri, null, modeloPedido, efetivo)
+            }
+        }
+        dialogo.show()
+    }
+
+    /**
+     * O1-R1 B3 — recusa explícita do HYBRID em modelo menor (branco).
+     * Não inicia a gravação; a escolha salva só no toque e retoma na mesma
+     * seleção.
+     */
+    private fun oferecerEscolhaHybridBranco(
+        efetivo: String,
+        injected: LivePcmSource?,
+        recusa: WhisperHybridDecision.Saida.Recusa,
+    ) {
+        if (isFinishing || isDestroyed) return
+        val temNpu = recusa.opcoes.contains(WhisperSelectors.Hardware.NPU)
+        val dialogo = android.app.AlertDialog.Builder(this)
+            .setTitle("Hardware inválido para este modelo")
+            .setMessage("${recusa.mensagem} (pedido NPU→CPU). Escolha como continuar; nada foi gravado.")
+            .setPositiveButton("Usar CPU") { d, _ ->
+                d.dismiss()
+                selectOrtHardware(WhisperSelectors.Hardware.CPU)
+                beginWhiteRecording(injected)
+            }
+            .setNegativeButton("Cancelar") { d, _ ->
+                d.dismiss()
+                status.text = "${recusa.mensagem}. Nada foi gravado; preferência mantida."
+            }
+        if (temNpu) {
+            dialogo.setNeutralButton("Usar NPU") { d, _ ->
+                d.dismiss()
+                selectOrtHardware(WhisperSelectors.Hardware.NPU)
+                beginWhiteRecording(injected)
+            }
+        }
+        dialogo.show()
+    }
+
+    /**
+     * O1-R1 B3 — recusa explícita do HYBRID em modelo menor (vermelho).
+     * Não inicia o ao vivo; a escolha salva só no toque e retoma na mesma
+     * seleção.
+     */
+    private fun oferecerEscolhaHybridVermelho(
+        efetivo: String,
+        injected: LivePcmSource?,
+        recusa: WhisperHybridDecision.Saida.Recusa,
+    ) {
+        if (isFinishing || isDestroyed) return
+        val temNpu = recusa.opcoes.contains(WhisperSelectors.Hardware.NPU)
+        val dialogo = android.app.AlertDialog.Builder(this)
+            .setTitle("Hardware inválido para este modelo")
+            .setMessage("${recusa.mensagem} (pedido NPU→CPU). Escolha como continuar; nada foi iniciado.")
+            .setPositiveButton("Usar CPU") { d, _ ->
+                d.dismiss()
+                selectOrtHardware(WhisperSelectors.Hardware.CPU)
+                startLiveMicTranscription(injected)
+            }
+            .setNegativeButton("Cancelar") { d, _ ->
+                d.dismiss()
+                status.text = "${recusa.mensagem}. Nada foi iniciado; preferência mantida."
+            }
+        if (temNpu) {
+            dialogo.setNeutralButton("Usar NPU") { d, _ ->
+                d.dismiss()
+                selectOrtHardware(WhisperSelectors.Hardware.NPU)
+                startLiveMicTranscription(injected)
+            }
+        }
+        dialogo.show()
     }
 
     /**
@@ -2032,8 +2629,10 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         data: Intent?,
         modeloPedido: String? = null,
         modeloEfetivoConsentido: String? = null,
+        gravacaoTemporaria: File? = null,
     ) {
         if (jobOrtNaTela != null || isBusy) {
+            gravacaoTemporaria?.delete()
             status.text = "Aguarde o encerramento do trabalho atual."
             return
         }
@@ -2061,15 +2660,40 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         // continua valendo. Com pacote válido em disco (outra versão ativa),
         // oferece ATIVAR em vez de baixar de novo (adendo 17 §1).
         val estadoPacote = runCatching { WhisperOrtPackageFlow.estado(this, efetivo) }.getOrNull()
+        if (gravacaoTemporaria != null && estadoPacote !is WhisperOrtPackageFlow.Estado.Pronto) {
+            gravacaoTemporaria.delete()
+            status.text = "Modelo Onnx RT indisponível: $efetivo. Nenhum outro motor foi usado."
+            return
+        }
+        // O1-R1 B2 — decisão única via seam puro (arquivo usa o mesmo que
+        // branco/vermelho). Comportamento preservado: ATIVAR sem redownload.
         if (estadoPacote != null && estadoPacote !is WhisperOrtPackageFlow.Estado.Pronto) {
             WhisperOrtRoute.avisar(this, WhisperOrtPackageFlow.explicar(estadoPacote))
-            if (runCatching { WhisperOrtPackageFlow.temVersaoInstalada(this, efetivo) }.getOrDefault(false)) {
-                oferecerAtivarModeloOrt(uri, modeloPedido, efetivo)
-            } else {
-                oferecerDownloadModeloOrt(uri, modeloPedido, efetivo)
+            val instalado = runCatching { WhisperOrtPackageFlow.temVersaoInstalada(this, efetivo) }.getOrDefault(false)
+            when (val decisao = WhisperOrtPackageDecision.decidir(estadoPacote, instalado)) {
+                is WhisperOrtPackageDecision.Acao.Ativar -> oferecerAtivarModeloOrt(uri, modeloPedido, efetivo)
+                is WhisperOrtPackageDecision.Acao.Baixar -> oferecerDownloadModeloOrt(uri, modeloPedido, efetivo)
+                is WhisperOrtPackageDecision.Acao.Bloquear ->
+                    status.text = "Modelo ORT inválido ($efetivo): ${decisao.motivo}"
+                is WhisperOrtPackageDecision.Acao.Pronto -> { /* segue abaixo */ }
             }
             return
         }
+        // O1-R1 B3 — HYBRID em menor nunca vira CPU sozinho: recusa explícita
+        // com escolha CPU/NPU; a escolha salva a preferência só no toque.
+        val salvoHybrid = WhisperSelectors.Hardware.fromPreference(selectorPrefs.getString("ort_hardware", null))
+        val hybridArquivo = WhisperHybridDecision.resolver(
+            modeloEfetivo = efetivo,
+            salvo = salvoHybrid,
+            admitted = admittedNpu(),
+            turboVerificado = verifiedNpuVersion(),
+            floatPronto = WhisperNpuFloatPacotes.prontoRapido(this, efetivo),
+        )
+        if (hybridArquivo is WhisperHybridDecision.Saida.Recusa) {
+            oferecerEscolhaHybridArquivo(uri, modeloPedido, efetivo, hybridArquivo)
+            return
+        }
+        val hardwareArquivo = (hybridArquivo as WhisperHybridDecision.Saida.Efetivo).hardware
         // A identidade do evento é capturada AQUI (thread chamadora), antes de
         // qualquer escrita em view, progresso, confirmação ou diálogo. Só o
         // resultado COM o recibo deste job passa; callback antigo não escreve,
@@ -2090,14 +2714,17 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             threads = WhisperOrtRoute.threadsEfetivos(this),
             // R124/T02 — o hardware sai do modelo EFETIVO deste job, o mesmo
             // que vai em `modelo` logo abaixo. O modelo do BOTÃO não decide
-            // mais a rota (revisão R123 §3).
-            hardware = hardwareDoJob(efetivo),
+            // mais a rota (revisão R123 §3). O1-R1 B3: usa o Efetivo do gate
+            // HYBRID (sem conversão silenciosa).
+            hardware = hardwareArquivo,
             vad = vadSelection(),
+            idioma = selectedLanguage.code,
             // Modelo efetivo desta entrada (adendo 17 §1): override consentido
             // ou resolução do pedido — nunca outro pacote por engano.
             modelo = efetivo,
             onResult = { resultado ->
             // R124/T03 — observador da célula (null em produção).
+            gravacaoTemporaria?.delete()
             runCatching { observadorDeTeste?.invoke(resultado) }
             if (isDestroyed || isFinishing || ortObserverGeneration != generation) return@transcribe
             if (meuJob == null) {
@@ -2122,7 +2749,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             publicarResultadoOrt(resultado)
             // Fallback SOMENTE quando elegível (recusa por capacidade): BUSY,
             // dreno e cancelamento não oferecem troca de motor.
-            if (resultado is WhisperOrtRoute.Result.Refused &&
+            if (gravacaoTemporaria == null && resultado is WhisperOrtRoute.Result.Refused &&
                 WhisperOrtRoute.isFallbackElegivel(resultado.reason)
             ) {
                 confirmarFallbackCpp(resultado.reason, contexto)
@@ -2138,6 +2765,8 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             setBusy(true)
             buttonTranscribe.visibility = View.VISIBLE
             ultimoDespacho = "ORT:$uri"
+            // O1-R3/B1 (DEF-WCPP-015) — o job ORT de ARQUIVO começou.
+            iniciarJanelaDeSaida()
         }
     }
 
@@ -2300,6 +2929,9 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
 
         clearOutput()
         cancelRequested = false
+        // O1-R3/B1 (DEF-WCPP-015) — o job começou: a sessão anterior deixa de
+        // ser a saída das ações até este job publicar a dele.
+        iniciarJanelaDeSaida()
         // W02: nova sessão descarta cancelamentos e callbacks da anterior.
         currentSessionGeneration = whisperSession.beginSession()
         val sessionGeneration = currentSessionGeneration
@@ -2393,8 +3025,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                 TranscriptionReport.appendLog(logLines, "CPU: ${cpuName()}")
 
                 postIfCurrent(sessionGeneration) {
-                    logToggle.visibility = View.GONE
-                    updateGlobalLogText()
                     updateTerminalText(terminalLines)
                 }
 
@@ -2414,7 +3044,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                 TranscriptionReport.appendLog(logLines, "Carregando modelo...")
                 postIfCurrent(sessionGeneration) {
                     setTranscriptionStatus("Carregando modelo...")
-                    updateGlobalLogText()
                 }
                 val modelStartedAt = SystemClock.elapsedRealtime()
                 // R19/C1 — RESERVA antes do primeiro passo bloqueante. Se outra
@@ -2533,9 +3162,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                 loaded.loadLog.trimEnd().takeIf { it.isNotBlank() }?.let {
                     TranscriptionReport.appendLog(logLines, "Log de carregamento do modelo:\n$it")
                 }
-                updateGlobalLogText()
                 TranscriptionReport.appendLog(logLines, "Transcrevendo...")
-                updateGlobalLogText()
 
                 // Adendo 17 §4 — instantes do ÚLTIMO arquivo (o M2 do job mede o
                 // pós do lote; cada arquivo já tem sua linha de fases).
@@ -2559,7 +3186,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                         TranscriptionReport.appendLog(logLines, "Tentativa tardia recusada em ${item.name}: job substituído")
                         postIfCurrent(sessionGeneration) {
                             updateTerminalText(terminalLines)
-                            updateGlobalLogText()
                         }
                         return@forEachIndexed
                     }
@@ -2573,7 +3199,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                     TranscriptionReport.appendLog(logLines, "Transcrevendo $fileNumber/${convertedItems.size}: ${item.name}")
                     postIfCurrent(sessionGeneration) {
                         setTranscriptionStatus("Transcrevendo $fileNumber/${convertedItems.size}: ${item.name}")
-                        updateGlobalLogText()
                     }
 
                     fun makeCallback(languageLabel: String, fases: FasesArquivo): WhisperNative.Callback {
@@ -2791,7 +3416,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                             appendTerminal(terminalLines, "sem fala detectada em ${item.name}")
                             TranscriptionReport.appendLog(logLines, "Sem fala detectada em ${item.name}")
                             postIfCurrent(sessionGeneration) {
-                                updateGlobalLogText()
                                 updateTerminalText(terminalLines)
                             }
                             return@forEachIndexed
@@ -2834,7 +3458,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
 
                     TranscriptionReport.appendLog(logLines, "Concluído: ${item.name}")
                     postIfCurrent(sessionGeneration) {
-                        updateGlobalLogText()
                         updateTerminalText(terminalLines)
                     }
                 }
@@ -2904,7 +3527,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                         setTranscriptionStatus("Finalizando transcrição...")
                     }
                 }
-                appendGlobalLog(logLines.toString())
 
                 val outputSession = OutputSession(sessionDir, txtFile, htmlFile, sessionLogFile)
                 runOnUiThread {
@@ -2918,10 +3540,23 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                     
                     outputFileName.visibility = View.GONE
                     
-                    outputActions.visibility = View.VISIBLE
-                    buttonSaveToFolder.visibility = View.VISIBLE
-                    buttonOutputExport.visibility = View.GONE
-                    buttonOutputFolder.visibility = View.GONE
+                    // O1-R2 (DEF-WCPP-002) — a sessão de saída da rota de arquivo
+                    // passa a ter identidade (jobId/geração/origem/SHA do texto).
+                    WhisperSaidaSessao.sessaoPara(
+                        origem = WhisperSaidaSessao.Origem.ARQUIVO,
+                        jobId = jobId.toString(),
+                        geracao = sessionGeneration,
+                        texto = liveText.toString().trim(),
+                        pasta = sessionDir.absolutePath,
+                        temArquivos = txtFile.isFile,
+                        shaEntrada = shaEntradaDoReciboOrt(liveText.toString()),
+                    )?.let { sessao -> saidaSessao = saidaSessao.abrir(sessao) }
+                    // Visibilidade das ações = existência de sessão exportável:
+                    // nunca botão visível que falha em silêncio (DEF-WCPP-008).
+                    aplicarEstadoSaida()
+                    // O1-R3/B1 (DEF-WCPP-015) — sucesso SEM texto: não há sessão
+                    // publicada, então as ações recusam com motivo explícito.
+                    encerrarSaidaSemSessao("Nenhum texto produzido para esta transcrição.")
 
                     val fullText = liveText.toString().trim()
                     if (fullText.isNotBlank()) {
@@ -2931,7 +3566,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                     }
                     
                     status.text = "Transcrição concluída com sucesso! Clique no disquete para salvar."
-                    updateGlobalLogText()
                     updateTerminalText(terminalLines)
                     whisperScroll.post { whisperScroll.smoothScrollTo(0, outputActions.bottom) }
                     updateTranscribeEnabled()
@@ -3000,7 +3634,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                             File(it, "job.json").writeText(r.toJsonString(), Charsets.UTF_8)
                         }
                         observadorUltimoArquivo?.persistencia()
-                        appendGlobalLog(logLines.toString())
                     } catch (_: Throwable) {
                     }
                 }
@@ -3025,10 +3658,14 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                         liveTranscriptClipboardActions.visibility = View.GONE
                         status.text = cancelReport + "\nSEM resultado do job atual (nada decodificado)"
                     }
-                    updateGlobalLogText()
                     updateTerminalText(terminalLines)
-                    logToggle.visibility = View.GONE
                     updateTranscribeEnabled()
+                    // O1-R3/B1 (DEF-WCPP-015) — job CANCELADO sem sessão: as
+                    // ações continuam recusando com o motivo do terminal.
+                    encerrarSaidaSemSessao(
+                        WhisperSaidaSessao.MOTIVO_CANCELADO,
+                        invalidaPor = "cancelado",
+                    )
                     }
                 }
                 // R11/D4 — TERMINAL tipado (cancel): libera lock/notificação.
@@ -3083,7 +3720,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                             File(it, "job.json").writeText(r.toJsonString(), Charsets.UTF_8)
                         }
                         observadorUltimoArquivo?.persistencia()
-                        appendGlobalLog(logLines.toString())
                     } catch (_: Throwable) {
                     }
                 }
@@ -3107,10 +3743,11 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                         liveTranscriptClipboardActions.visibility = View.GONE
                         status.text = errorReport + "\nSEM resultado do job atual (nada decodificado)"
                     }
-                    updateGlobalLogText()
                     updateTerminalText(terminalLines)
-                    logToggle.visibility = View.GONE
                     updateTranscribeEnabled()
+                    // O1-R3/B1 (DEF-WCPP-015) — job com ERRO sem sessão: as ações
+                    // recusam com o motivo do terminal (nada do job anterior).
+                    encerrarSaidaSemSessao(status.text.toString())
                     }
                 }
                 // R11/D4 — TERMINAL tipado (erro): libera lock/notificação.
@@ -3185,7 +3822,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             TranscriptionReport.appendLog(logLines, "Preparando $fileNumber/${items.size}: ${item.name}")
             postIfCurrent(sessionGeneration) {
                 status.text = "Preparando $fileNumber/${items.size}: ${item.name}"
-                updateGlobalLogText()
                 updateTerminalText(terminalLines)
             }
 
@@ -3219,7 +3855,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             } else {
                 "Preparando áudio..."
             }
-            updateGlobalLogText()
             updateTerminalText(terminalLines)
         }
 
@@ -3257,7 +3892,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             appendTerminal(terminalLines, "[${prepared.item.name}] wav duration read in ${formatElapsedCompact(SystemClock.elapsedRealtime() - durationStartedAt)} (${formatSeconds(duration)})")
             TranscriptionReport.appendLog(logLines, "WAV temporário pronto: ${prepared.item.name}")
             postIfCurrent(sessionGeneration) {
-                updateGlobalLogText()
                 updateTerminalText(terminalLines)
             }
             return ConvertedMediaItem(prepared.index, prepared.item, prepared.wavFile, duration)
@@ -3273,14 +3907,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             FileOutputStream(inputFile).use { output -> input.copyTo(output) }
         } ?: throw IllegalStateException("não consegui abrir o arquivo selecionado")
         return inputFile
-    }
-
-    private fun updateGlobalLogText() {
-        if (logText.visibility == View.VISIBLE) {
-            // R9/B2: leitura do arquivo e layout do texto inteiro passam a
-            // ocorrer na publicação coalescida, não a cada chamada.
-            globalLogPublisher.request { readGlobalLog() }
-        }
     }
 
     private fun appendTerminal(builder: StringBuilder, line: String) {
@@ -3379,7 +4005,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         val preferredRoot = SttOutputStorage.chooseRoot(
             publicRoot = publicRoot,
             appSpecificRoot = appSpecificRoot,
-            publicStorageAvailable = hasPublicStorageAccess()
+            publicStorageAvailable = this.hasPublicStorageAccess()
         )
         val candidates = if (preferredRoot == publicRoot) {
             listOf(publicRoot, appSpecificRoot)
@@ -3390,47 +4016,24 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             ?: throw IllegalStateException("não consegui preparar o armazenamento da sessão")
     }
 
-    private fun hasPublicStorageAccess(): Boolean {
+    private fun retireLegacyGlobalLog() {
+        val app = applicationContext
+        Thread({
+            SttOutputStorage.retireLegacyWhisperLog(
+                publicStorage = Environment.getExternalStorageDirectory().takeIf { app.hasPublicStorageAccess() },
+                externalFiles = app.getExternalFilesDir(null),
+                internalFiles = app.filesDir,
+            )
+        }, "whisper-legacy-log-cleanup").start()
+    }
+
+    private fun Context.hasPublicStorageAccess(): Boolean {
         return when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> Environment.isExternalStorageManager()
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ->
                 checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
             else -> true
         }
-    }
-
-    private fun appendGlobalLog(text: String) {
-        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val file = globalLogFile()
-        val previous = if (file.exists()) file.readText(Charsets.UTF_8) else ""
-        val currentSession =
-            "============================================================\n" +
-                "SESSÃO WHISPER - $stamp\n" +
-                "============================================================\n" +
-                text.trimEnd() +
-                "\n\n"
-        file.writeText(currentSession + previous.trimStart(), Charsets.UTF_8)
-    }
-
-    private fun readGlobalLog(): String {
-        val file = runCatching { globalLogFile() }.getOrNull()
-        val body = runCatching {
-            if (file != null && file.exists() && file.length() > 0L) {
-                file.readText(Charsets.UTF_8)
-            } else {
-                "Sem log geral ainda."
-            }
-        }.getOrElse { error ->
-            Log.w(TAG, "Não foi possível ler o log global do Whisper", error)
-            "Sem log geral ainda."
-        }
-        val sessionCount = "SESSÃO WHISPER -".toRegex().findAll(body).count()
-        val location = file?.absolutePath ?: "SIG/Whisper/$GLOBAL_LOG_NAME"
-        return "LOG GLOBAL - $location\nSessões registradas: $sessionCount\nMais recentes primeiro; role para ver sessões anteriores.\n\n$body"
-    }
-
-    private fun globalLogFile(): File {
-        return File(whisperOutputRoot(), GLOBAL_LOG_NAME)
     }
 
     /**
@@ -3446,6 +4049,25 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         resumoText.visibility = View.GONE
     }
 
+    /**
+     * O1-R1 B4 — hardware EFETIVO para o cartão do ao vivo.
+     * ORT: compõe as rotas efetivas por chunk (`liveRotasEfetivas`); vazio =
+     * sem recibo = `indisponível` genuíno (nunca o pedido no lugar do efetivo).
+     * CPP (`liveModeloOrtId == null`): mantém o `fallback` (efetivo do WCPP).
+     */
+    private fun hardwareEfetivoLiveParaCartao(fallback: String?, chamada: String = "-"): String? {
+        val modeloId = liveModeloOrtId ?: run {
+            WhisperLabSeams.cartaoHardwareComposto(chamada, null, emptyList(), fallback, null)
+            return null
+        }
+        val rotas = liveRotasEfetivas.rotas()
+        val composto = WhisperResumo.comporHardware(rotas, modeloId, null)
+        // O1-R4/B1 — diagnóstico (no-op no produto): o estado EXATO do cartão no
+        // instante da composição, com as rotas acumuladas até aqui.
+        WhisperLabSeams.cartaoHardwareComposto(chamada, modeloId, rotas, fallback, composto)
+        return composto
+    }
+
     private fun mostrarResumo(
         modelo: String?,
         backendLabel: String?,
@@ -3456,10 +4078,14 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         statusResumo: WhisperResumoStatus,
         streaming: Boolean = false,
         geracao: Long? = null,
+        // O1-R4/B2 — hardware EFETIVO já composto (contagem por rota inclusa).
+        // `null` = caminho sem composição: normaliza o rótulo bruto do recibo.
+        hardwareEfetivo: String? = null,
     ) {
+        val hardware = WhisperResumo.hardwareDoCartao(hardwareEfetivo, backendLabel)
         val resumo = WhisperResumo(
             modelo = modelo,
-            hardware = WhisperResumo.hardwareDe(backendLabel),
+            hardware = hardware,
             concluidos = concluidos,
             total = total,
             duracaoAudioMs = duracaoMs,
@@ -3467,6 +4093,9 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             status = statusResumo,
             streaming = streaming,
         )
+        // O1-R4/B1 — diagnóstico (no-op no produto): o que a UI VAI exibir na
+        // linha `Hardware:` depois da normalização do cartão.
+        WhisperLabSeams.cartaoHardwareFinal(backendLabel, hardwareEfetivo, resumo.hardware)
         runOnUiThread {
             if (isDestroyed || isFinishing) return@runOnUiThread
             // R12/§3 — identidade do job: callback de geração antiga NÃO publica.
@@ -3723,7 +4352,25 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     }
 
     private fun showExportMenu() {
-        val session = lastSession ?: return
+        // O1-R2 (DEF-WCPP-002/007/008) — o menu só abre para a sessão CORRENTE.
+        // Sem sessão o motivo vai para a tela: nunca um botão que retorna em
+        // silêncio (`lastSession ?: return` era o `EXPORT_STALE`/`EXPORT morto`).
+        val decisao = saidaSessao.decidir(
+            WhisperSaidaSessao.Acao.EXPORTAR,
+            liveTranscriptText.text.toString(),
+        )
+        registrarSaidaAcao(WhisperSaidaSessao.Acao.EXPORTAR, decisao)
+        if (decisao is WhisperSaidaSessao.Decisao.Recusar) {
+            aplicarEstadoSaida()
+            status.text = decisao.motivo
+            Toast.makeText(this, decisao.motivo, Toast.LENGTH_LONG).show()
+            return
+        }
+        val session = lastSession ?: run {
+            status.text = WhisperSaidaSessao.MOTIVO_SEM_SESSAO
+            Toast.makeText(this, WhisperSaidaSessao.MOTIVO_SEM_SESSAO, Toast.LENGTH_LONG).show()
+            return
+        }
         PopupMenu(this, buttonOutputExport).apply {
             menu.add("txt")
             menu.add("html")
@@ -3750,6 +4397,19 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     }
 
     private fun saveTempOutputsToUri(treeUri: Uri) {
+        // O1-R2 (DEF-WCPP-002/007/008) — Salvar em pasta também pertence à
+        // sessão corrente: sem sessão, o motivo é explícito.
+        val decisao = saidaSessao.decidir(
+            WhisperSaidaSessao.Acao.SALVAR_PASTA,
+            liveTranscriptText.text.toString(),
+        )
+        registrarSaidaAcao(WhisperSaidaSessao.Acao.SALVAR_PASTA, decisao)
+        if (decisao is WhisperSaidaSessao.Decisao.Recusar) {
+            aplicarEstadoSaida()
+            status.text = decisao.motivo
+            Toast.makeText(this, decisao.motivo, Toast.LENGTH_LONG).show()
+            return
+        }
         val destDir = DocumentFile.fromTreeUri(this, treeUri)
         if (destDir == null || !destDir.isDirectory) {
             status.text = "Erro: pasta de destino inválida."
@@ -3864,8 +4524,6 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         hasSaved = false
         outputFileName.visibility = View.GONE
         outputActions.visibility = View.GONE
-        logText.text = readGlobalLog()
-        logToggle.visibility = View.GONE
         terminalText.text = "$ whisper --aguardando arquivo"
         // R12/A2: o painel de transcrição é do JOB ATUAL. Sem esta limpeza um
         // job cancelado/errado deixava na tela o texto do job anterior, sem
@@ -3874,6 +4532,285 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         liveTranscriptText.setText("")
         liveTranscriptContainer.visibility = View.GONE
         liveTranscriptClipboardActions.visibility = View.GONE
+        // O1-R2 (DEF-WCPP-002/007) — a limpeza REAL também invalida a sessão de
+        // saída: nenhuma ação pode entregar o texto/arquivo do job anterior.
+        saidaSessao = saidaSessao.limpar()
+        resumoText.text = ""
+        resumoText.visibility = View.GONE
+    }
+
+    // ------------------------------------------------------------------
+    // O1-R2 — publicação e consulta das SAÍDAS (ver WhisperSaidaSessao)
+    // ------------------------------------------------------------------
+
+    /**
+     * O1-R2 (`DEF-WCPP-009`) — publica a saída de UMA rota (arquivo, branco ou
+     * vermelho) no mesmo formato: pasta de sessão com `transcricoes.txt`,
+     * `transcricoes.html`, `log.txt`, `terminal.txt` e `saida.json` (identidade
+     * jobId/geração/origem/SHA do texto).
+     *
+     * Falha de gravação vira ERRO NOMEADO no status — nunca silêncio, nunca
+     * sessão sem arquivo apresentada como exportável.
+     *
+     * @return a sessão publicada, ou `null` quando não havia texto ou a
+     * gravação falhou (nesse caso o status já explica o motivo).
+     */
+    private fun publicarSaidaDaRota(
+        origem: WhisperSaidaSessao.Origem,
+        jobId: String,
+        geracao: Long,
+        texto: String,
+        logLinhas: List<String> = emptyList(),
+        shaEntrada: String = "",
+    ): WhisperSaidaSessao.Sessao? {
+        val limpo = texto.trim()
+        if (limpo.isEmpty()) return null
+        val dir = try {
+            createSessionDir()
+        } catch (e: Exception) {
+            status.text = "Erro ao criar a pasta da saída (${origem.rotulo}): ${e.message}"
+            Log.w(TAG, "O1R2 falha ao criar pasta da saida ${origem.rotulo}", e)
+            return null
+        }
+        val txtFile = File(dir, "transcricoes.txt")
+        val htmlFile = File(dir, "transcricoes.html")
+        val logFile = File(dir, "log.txt")
+        try {
+            txtFile.writeText(limpo, Charsets.UTF_8)
+            htmlFile.writeText(
+                TranscriptionReport.buildHtml(
+                    listOf(TranscriptionReport.Row("${origem.rotulo}.wav", limpo))
+                ),
+                Charsets.UTF_8,
+            )
+            logFile.writeText(
+                (listOf("Sessão: ${dir.name}", "Rota: ${origem.rotulo}", "jobId=$jobId geração=$geracao") +
+                    logLinhas).joinToString("\n"),
+                Charsets.UTF_8,
+            )
+            File(dir, "terminal.txt").writeText(terminalText.text.toString(), Charsets.UTF_8)
+            // O1-R3/B4 — `saida.json` é identidade de bancada: a recriação
+            // (`DEF-WCPP-008`) restaura pelo `Bundle` + `transcricoes.txt`, nunca
+            // por ele. No build de produção, não é gravado. O `job_id` sai
+            // canônico (STRING, sem o prefixo `ort-route-`) para as três rotas.
+            if (WhisperSaidaSessao.gravaSaidaJson(WhisperLabSeams.isLab())) {
+                File(dir, "saida.json").writeText(
+                    WhisperSaidaSessao.identidadeJson(jobId, geracao, origem, limpo),
+                    Charsets.UTF_8,
+                )
+            }
+        } catch (e: Exception) {
+            // DEF-WCPP-009: falha de gravação do arquivo vira erro nomeado.
+            status.text = "Erro ao gravar a saída da rota ${origem.rotulo}: ${e.message}"
+            Log.w(TAG, "O1R2 falha ao gravar saida ${origem.rotulo}", e)
+            return null
+        }
+        val sessao = WhisperSaidaSessao.sessaoPara(
+            origem = origem,
+            jobId = jobId,
+            geracao = geracao,
+            texto = limpo,
+            pasta = dir.absolutePath,
+            temArquivos = txtFile.isFile,
+            shaEntrada = shaEntrada.ifBlank { shaEntradaDoReciboOrt(limpo) },
+        ) ?: return null
+        saidaSessao = saidaSessao.abrir(sessao)
+        lastSession = OutputSession(dir, txtFile, htmlFile, logFile)
+        tempSessionDir = dir
+        // O1-R2: a TELA passa a mostrar exatamente o texto da sessão publicada —
+        // o widget deixa de ser a fonte da verdade das saídas.
+        if (liveTranscriptText.text.toString().trim() != limpo) {
+            liveTranscriptText.setText(limpo)
+        }
+        outputFileName.visibility = View.GONE
+        outputActions.visibility = View.VISIBLE
+        buttonSaveToFolder.visibility = View.VISIBLE
+        buttonOutputExport.visibility = View.VISIBLE
+        buttonOutputFolder.visibility = View.VISIBLE
+        liveTranscriptContainer.visibility = View.VISIBLE
+        liveTranscriptClipboardActions.visibility = View.VISIBLE
+        Log.i(TAG, "O1R2 saida publicada ${sessao.identificador} pasta=${dir.name}")
+        return sessao
+    }
+
+    /**
+     * O1-R2 — SHA-256 da ENTRADA transcrita, lido do recibo terminal da rota
+     * ORT (`files/ort-route/terminais.jsonl`) e casado pelo SHA do TEXTO de
+     * saída. Devolve vazio quando a rota não publica recibo (CPP) — a entrada
+     * nunca é inventada.
+     */
+    private fun shaEntradaDoReciboOrt(texto: String): String = runCatching {
+        val sha = WhisperSaidaSessao.sha256(texto.trim())
+        val f = File(filesDir, "ort-route/terminais.jsonl")
+        if (!f.isFile) return@runCatching ""
+        f.readLines(Charsets.UTF_8).lastOrNull { it.contains("\"text_sha256\":\"$sha\"") }
+            ?.let { org.json.JSONObject(it).optString("input") } ?: ""
+    }.getOrDefault("")
+
+    /**
+     * O1-R3/B1 (`DEF-WCPP-015`) — o job COMEÇOU.
+     *
+     * A sessão anterior deixa de ser a saída das ações: até este job publicar a
+     * sessão dele, Copiar/Compartilhar/Exportar/Salvar recusam com
+     * [WhisperSaidaSessao.MOTIVO_EM_ANDAMENTO]. Era o buraco do H7: o Copiar
+     * lia a sessão de A enquanto a tela já mostrava B.
+     */
+    private fun iniciarJanelaDeSaida() {
+        saidaSessao = saidaSessao.iniciarJob()
+        aplicarEstadoSaida()
+        Log.i(TAG, "O1R3 job iniciado: saida em andamento")
+    }
+
+    /**
+     * O1-R3/B1 — terminal do job SEM sessão publicada (falha, cancelamento ou
+     * texto vazio): as ações continuam recusando, agora com o motivo do
+     * terminal. A sessão anterior NÃO volta; os arquivos dela continuam no disco.
+     */
+    private fun encerrarSaidaSemSessao(motivo: String, invalidaPor: String = "terminal") {
+        if (saidaSessao.sessao != null) return
+        val texto = motivo.trim().ifBlank { WhisperSaidaSessao.MOTIVO_SEM_SESSAO }
+        saidaSessao = saidaSessao.encerrarSemSessao(texto, invalidaPor)
+        aplicarEstadoSaida()
+        Log.i(TAG, "O1R3 job sem sessao: motivo=$texto")
+    }
+
+    /**
+     * O1-R2 — espelha o [WhisperSaidaSessao.Estado] nas views: com sessão, as
+     * ações de arquivo ficam disponíveis; sem sessão, ficam escondidas e o
+     * status diz o motivo (nunca botão visível que falha em silêncio).
+     */
+    private fun aplicarEstadoSaida() {
+        val estado = saidaSessao
+        if (estado.temSaidaExportavel()) {
+            outputActions.visibility = View.VISIBLE
+            buttonOutputExport.visibility = View.VISIBLE
+            buttonSaveToFolder.visibility = View.VISIBLE
+        } else {
+            outputActions.visibility = View.GONE
+            buttonOutputExport.visibility = View.GONE
+            buttonSaveToFolder.visibility = View.GONE
+        }
+    }
+
+    /**
+     * O1-R2 — recibo da ação de saída (payload conferível, sem enviar nada):
+     * uma linha JSONL em `saida.jsonl` na pasta da sessão corrente.
+     *
+     * O1-R3/B4 — este recibo é INSTRUMENTO DE BANCADA: o arquivo
+     * `saida.jsonl` só é gravado no flavor de laboratório
+     * ([WhisperSaidaSessao.gravaReciboJsonl]). No build de produção sobra
+     * apenas o evento do lab, que lá também é no-op: nenhuma linha em disco.
+     */
+    private fun registrarSaidaAcao(acao: WhisperSaidaSessao.Acao, decisao: WhisperSaidaSessao.Decisao) {
+        val linha = WhisperSaidaSessao.recibo(acao, decisao, System.currentTimeMillis())
+        Log.i(TAG, "O1R2 acao ${acao.etiqueta} $linha")
+        // O JSONL da sessão do LAB recebe o recibo sempre (memória de execução);
+        // o arquivo `saida.jsonl` da pasta só existe no lab.
+        WhisperLabSeams.event("saida_acao", linha)
+        val pasta = saidaSessao.sessao?.pasta ?: return
+        if (!WhisperSaidaSessao.gravaReciboJsonl(WhisperLabSeams.isLab())) return
+        runCatching {
+            File(pasta, "saida.jsonl").appendText(linha + "\n", Charsets.UTF_8)
+        }
+    }
+
+    /**
+     * O1-R2 (`DEF-WCPP-008`) — recriação da Activity: restaura a sessão quando
+     * a pasta e o `transcricoes.txt` persistidos conferem com o texto da tela;
+     * caso contrário, marca o texto como órfão e explica o motivo.
+     */
+    private fun restaurarSaidaDepoisDeRecriar(bundle: Bundle?) {
+        if (bundle == null) return
+        val texto = liveTranscriptText.text.toString()
+        val dirPath = bundle.getString(EXTRA_SAIDA_DIR)
+        val jobId = bundle.getString(EXTRA_SAIDA_JOB).orEmpty()
+        val geracao = bundle.getLong(EXTRA_SAIDA_GEN, 0L)
+        val origemNome = bundle.getString(EXTRA_SAIDA_ORIGEM)
+        val persistido = bundle.getString(EXTRA_SAIDA_TEXTO).orEmpty()
+        val textoReferencia = if (texto.isNotBlank()) texto.trim() else persistido.trim()
+        val sessaoPersistida = runCatching {
+            val origem = WhisperSaidaSessao.Origem.values().first { it.rotulo == origemNome }
+            val dir = dirPath?.let { File(it) } ?: return@runCatching null
+            val txt = File(dir, "transcricoes.txt")
+            if (!txt.isFile) return@runCatching null
+            val conteudo = txt.readText(Charsets.UTF_8)
+            if (textoReferencia.isEmpty() || conteudo.trim() != textoReferencia) return@runCatching null
+            WhisperSaidaSessao.sessaoPara(origem, jobId, geracao, conteudo.trim(), dir.absolutePath, true)
+        }.getOrNull()
+
+        saidaSessao = saidaSessao.recriar(sessaoPersistida, textoReferencia)
+        val restaurada = saidaSessao.sessao
+        if (restaurada != null) {
+            val dir = File(restaurada.pasta)
+            lastSession = OutputSession(
+                dir,
+                File(dir, "transcricoes.txt"),
+                File(dir, "transcricoes.html"),
+                File(dir, "log.txt"),
+            )
+            tempSessionDir = dir
+            aplicarEstadoSaida()
+            liveTranscriptText.setText(restaurada.texto)
+            liveTranscriptContainer.visibility = View.VISIBLE
+            liveTranscriptClipboardActions.visibility = View.VISIBLE
+            status.text = "Sessão restaurada após recriar a tela (${restaurada.identificador})."
+            Log.i(TAG, "O1R2 sessao restaurada ${restaurada.identificador}")
+        } else {
+            lastSession = null
+            tempSessionDir = null
+            aplicarEstadoSaida()
+            val motivo = saidaSessao.motivo.orEmpty()
+            if (motivo.isNotBlank()) {
+                status.text = motivo
+                Log.i(TAG, "O1R2 recriacao sem sessao: $motivo")
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // O1-R2 (DEF-WCPP-008): a sessão de saída viaja com o texto da tela.
+        val sessao = saidaSessao.sessao
+        if (sessao != null) {
+            outState.putString(EXTRA_SAIDA_DIR, sessao.pasta)
+            outState.putString(EXTRA_SAIDA_JOB, sessao.jobId)
+            outState.putLong(EXTRA_SAIDA_GEN, sessao.geracao)
+            outState.putString(EXTRA_SAIDA_ORIGEM, sessao.origem.rotulo)
+            outState.putString(EXTRA_SAIDA_TEXTO, sessao.texto)
+        }
+    }
+
+    /**
+     * O1-R2 (`DEF-WCPP-007`) — Limpar limpa a TELA e invalida a SESSÃO de
+     * saída. Antes, o botão só esvaziava a View: `lastSession`, `status`,
+     * `resumo_text` e as ações de saída sobreviviam, e o Exportar entregava o
+     * texto do job anterior (`EXPORT_STALE`, T03 S04 3/3).
+     *
+     * Fronteira: durante um job ATIVO a limpeza espera o terminal — recusa de
+     * forma explícita (nunca mistura o texto do job em curso com o limpo).
+     */
+    private fun limparTranscricaoVisivel() {
+        if (isTranscribing || liveMicActive || whiteRecordingActive) {
+            val motivo = "Transcrição em andamento: aguarde terminar (ou cancele) para limpar a tela."
+            status.text = motivo
+            Toast.makeText(this, motivo, Toast.LENGTH_LONG).show()
+            return
+        }
+        // R04/Frente C — limpeza em texto limpo: reseta fronteira, último
+        // publicado e coalescedor (sem spans órfãos).
+        liveTranscriptCoalescer?.cancelPending()
+        livePreviewStabilizer?.reset()
+        livePreviewText = null
+        livePreviewOpenStart = -1L
+        liveOrtPartialText = null
+        liveLastCommittedEndOffset = 0
+        liveLastPublishedText = null
+        liveTranscriptText.setText("")
+        // A limpeza REAL: sessão invalidada, ações escondidas e resumo apagado.
+        clearOutput()
+        aplicarEstadoSaida()
+        status.text = WhisperSaidaSessao.MOTIVO_LIMPO
+        Log.i(TAG, "O1R2 limpar: sessao de saida invalidada")
     }
 
     private fun updateTranscribeEnabled() {
@@ -3894,7 +4831,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     }
 
     private fun updateSelectorAvailability() {
-        val enabled = !isBusy && !whiteRecordingActive && !liveMicActive && jobOrtNaTela == null
+        val enabled = !isBusy && !whiteRecordingActive && !whiteRecordingFinishing && !liveMicActive && jobOrtNaTela == null
         buttonEngine.isEnabled = enabled
         buttonThreads.isEnabled = enabled
         buttonVad.isEnabled = enabled
@@ -4124,26 +5061,58 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     }
 
     private fun copyTranscriptToClipboard() {
-        val text = liveTranscriptText.text.toString().trim()
-        if (text.isNotEmpty()) {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("Transcrição Whisper", text))
-            Toast.makeText(this, "Transcrição copiada!", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "Nenhum texto para copiar.", Toast.LENGTH_SHORT).show()
+        // O1-R2 (DEF-WCPP-002) — o texto copiado é o da SESSÃO corrente, não o
+        // que estiver na View (retenção de clipboard/View velha).
+        val decisao = saidaSessao.decidir(
+            WhisperSaidaSessao.Acao.COPIAR,
+            liveTranscriptText.text.toString(),
+        )
+        registrarSaidaAcao(WhisperSaidaSessao.Acao.COPIAR, decisao)
+        when (decisao) {
+            is WhisperSaidaSessao.Decisao.Recusar -> {
+                val motivo = if (decisao.motivo == WhisperSaidaSessao.MOTIVO_VAZIO) {
+                    "Nenhum texto para copiar."
+                } else {
+                    decisao.motivo
+                }
+                status.text = motivo
+                Toast.makeText(this, motivo, Toast.LENGTH_SHORT).show()
+            }
+            is WhisperSaidaSessao.Decisao.Permitir -> {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(
+                    ClipData.newPlainText("Transcrição Whisper", decisao.texto)
+                )
+                Toast.makeText(this, "Transcrição copiada!", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
     private fun shareTranscript() {
-        val text = liveTranscriptText.text.toString().trim()
-        if (text.isNotEmpty()) {
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, text)
+        // O1-R2 (DEF-WCPP-002) — o payload do Compartilhar é o da sessão corrente.
+        // O recibo (`saida.jsonl`) registra o payload exato; nada é enviado.
+        val decisao = saidaSessao.decidir(
+            WhisperSaidaSessao.Acao.COMPARTILHAR,
+            liveTranscriptText.text.toString(),
+        )
+        registrarSaidaAcao(WhisperSaidaSessao.Acao.COMPARTILHAR, decisao)
+        when (decisao) {
+            is WhisperSaidaSessao.Decisao.Recusar -> {
+                val motivo = if (decisao.motivo == WhisperSaidaSessao.MOTIVO_VAZIO) {
+                    "Nenhum texto para compartilhar."
+                } else {
+                    decisao.motivo
+                }
+                status.text = motivo
+                Toast.makeText(this, motivo, Toast.LENGTH_SHORT).show()
             }
-            startActivity(Intent.createChooser(intent, "Compartilhar transcrição"))
-        } else {
-            Toast.makeText(this, "Nenhum texto para compartilhar.", Toast.LENGTH_SHORT).show()
+            is WhisperSaidaSessao.Decisao.Permitir -> {
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, decisao.texto)
+                }
+                startActivity(Intent.createChooser(intent, "Compartilhar transcrição"))
+            }
         }
     }
 
@@ -4206,7 +5175,11 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
      * agora (main; fence de geração/destroy; política em [LiveTextPublication]).
      * Fatia única usada pelo fim de janela (commit), pelo passe de reparo e
      * pelo terminal — sem ela, o texto resolvido/reparado/drenado ficava só nos
-     * contadores e nunca no texto final visível (defeito R8-D w01/f05a/f03). */
+     * contadores e nunca no texto final visível (defeito R8-D w01/f05a/f03).
+     *
+     * R02/Frente C — quando há mudança efetiva, emite também `live_ui_publish`
+     * (`t_mono_ms`, `source`, `text_len`, `covered_audio_ms`, `queue_size`,
+     * `is_partial=false` para commit/reparo/terminal). */
     private fun publishLiveTextNow(
         gen: Long,
         source: String,
@@ -4214,22 +5187,272 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         terminalNormal: Boolean = false,
     ) {
         if (isDestroyed || !whisperSession.isCurrent(gen)) return
+        // R04: terminal sem flag normal nunca publica (mesma guarda do
+        // LiveTextPublication).
+        if (source == LiveTextPublication.SOURCE_TERMINAL && !terminalNormal) return
         val committer = liveTextCommitter ?: return
-        val text = LiveTextPublication.textToPublish(
-            source = source,
-            display = committer.displayText(),
-            lastPublished = liveLastPublishedText,
-            terminalNormal = terminalNormal,
-        ) ?: return
-        liveTranscriptText.setText(text)
-        liveTranscriptText.setSelection(liveTranscriptText.text.length)
-        liveLastPublishedText = text
+        val parts = committer.displayParts()
+        val next = LiveTranscriptRenderer.compose(parts.committed, parts.reviewable, null)
+        // Garantia R04: terminal/cancel saem 100% sem itálico/translúcido.
+        if ((source == LiveTextPublication.SOURCE_TERMINAL ||
+                source == LiveTextPublication.SOURCE_CANCEL_DROP) && next.hasRevisable
+        ) return
+        val force = (source == LiveTextPublication.SOURCE_CANCEL_DROP)
+        val coalescer = ensureLiveTranscriptCoalescer(gen)
+        // Bypass definitivo: cancela transitória pendente e publica já.
+        coalescer.flushNow(gen) {
+            if (isDestroyed || !whisperSession.isCurrent(gen)) return@flushNow
+            val ok = applyLivePatch(next, force)
+            if (!ok) return@flushNow
+            liveEvent(
+                "clock_ui_publish",
+                gen,
+                windowIndex,
+                fields = "\"source\":\"$source\",\"chars\":${next.fullText.length}"
+            )
+            emitLiveUiPublish(gen, windowIndex, source, next.fullText, isPartial = false)
+        }
+    }
+
+    /** R04/Frente B — coalescedor do job (cria sob demanda na UI). */
+    private fun ensureLiveTranscriptCoalescer(gen: Long): LiveTranscriptCoalescer {
+        val existing = liveTranscriptCoalescer
+        if (existing != null) return existing
+        val created = LiveTranscriptCoalescer(
+            now = { SystemClock.uptimeMillis() },
+            postDelayed = { delay, action -> liveTranscriptText.postDelayed(action, delay) },
+        )
+        created.reset(gen)
+        liveTranscriptCoalescer = created
+        return created
+    }
+
+    /** R04/Frente C — auto-scroll só no rodapé e sem toque (antes da mutação). */
+    private fun computeLiveShouldAutoScroll(): Boolean {
+        val userTouching = liveUserTouchingTranscript
+        val h = runCatching { liveTranscriptText.height }.getOrDefault(0)
+        if (h <= 0) return !userTouching
+        val layout = liveTranscriptText.layout
+        val contentH = layout?.height
+            ?: (liveTranscriptText.lineCount * liveTranscriptText.lineHeight)
+        val viewH = (h - liveTranscriptText.paddingTop - liveTranscriptText.paddingBottom)
+            .coerceAtLeast(0)
+        if (viewH <= 0) return !userTouching
+        val tolerance = (liveTranscriptText.lineHeight * 2).coerceAtLeast(0)
+        return LiveTranscriptRenderer.shouldAutoScroll(
+            liveTranscriptText.scrollY, viewH, contentH, tolerance, userTouching
+        )
+    }
+
+    /**
+     * R04/Frente C — aplica o patch incremental com spans, sem tocar
+     * `[0, liveLastCommittedEndOffset)` e sem saltar scroll manual.
+     * Roda na main; retorna `true` quando publicou (não-`NoOp`).
+     */
+    private fun applyLivePatch(
+        next: LiveTranscriptRenderer.LiveRenderedTranscript,
+        forceFullReplace: Boolean,
+    ): Boolean {
+        val currentText = liveTranscriptText.text?.toString().orEmpty()
+        val patch = LiveTranscriptRenderer.computePatch(
+            currentText, liveLastCommittedEndOffset, next, forceFullReplace
+        )
+        if (patch is LiveTranscriptRenderer.LiveEditPatch.NoOp) return false
+        val autoScroll = computeLiveShouldAutoScroll()
+        when (patch) {
+            is LiveTranscriptRenderer.LiveEditPatch.ReplaceSuffix -> {
+                val editable = liveTranscriptText.text
+                val start = patch.startOffset.coerceIn(0, editable.length)
+                for (s in editable.getSpans(
+                    start, editable.length, ForegroundColorSpan::class.java
+                )) editable.removeSpan(s)
+                for (s in editable.getSpans(
+                    start, editable.length, StyleSpan::class.java
+                )) editable.removeSpan(s)
+                val replacement = patch.replacement
+                val styled = SpannableStringBuilder(replacement)
+                val rs = (next.revisableStartOffset - start).coerceAtLeast(0)
+                val re = (next.revisableEndOffset - start)
+                    .coerceAtLeast(0).coerceAtMost(replacement.length)
+                if (re > rs) {
+                    styled.setSpan(
+                        ForegroundColorSpan(0x88B8F7FF.toInt()), rs, re,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    styled.setSpan(
+                        StyleSpan(Typeface.ITALIC), rs, re,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+                editable.replace(start, editable.length, styled)
+                liveLastCommittedEndOffset = next.committedEndOffset
+                liveLastPublishedText = next.fullText
+            }
+            is LiveTranscriptRenderer.LiveEditPatch.FullReplace -> {
+                val builder = SpannableStringBuilder(patch.fullText)
+                if (next.hasRevisable) {
+                    val rs = next.revisableStartOffset.coerceIn(0, builder.length)
+                    val re = next.revisableEndOffset.coerceIn(0, builder.length)
+                    if (re > rs) {
+                        builder.setSpan(
+                            ForegroundColorSpan(0x88B8F7FF.toInt()), rs, re,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        builder.setSpan(
+                            StyleSpan(Typeface.ITALIC), rs, re,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                    }
+                }
+                liveTranscriptText.setText(builder)
+                liveLastCommittedEndOffset = next.committedEndOffset
+                liveLastPublishedText = next.fullText
+            }
+            else -> return false
+        }
+        if (autoScroll) {
+            if (!liveTranscriptText.hasSelection()) {
+                liveTranscriptText.setSelection(liveTranscriptText.text.length)
+            }
+        }
+        return true
+    }
+
+    /** R02/Frente C — evento estruturado de publicação de texto na tela. */
+    private fun emitLiveUiPublish(
+        gen: Long,
+        windowIndex: Int,
+        source: String,
+        text: String,
+        isPartial: Boolean,
+    ) {
+        val tMono = SystemClock.elapsedRealtime()
+        val covered = liveCoveredAudioMs
+        val queue = runCatching { liveMicPipeline?.counters()?.pendingSamples() ?: 0L }.getOrDefault(0L)
         liveEvent(
-            "clock_ui_publish",
+            "live_ui_publish",
             gen,
             windowIndex,
-            fields = "\"source\":\"$source\",\"chars\":${text.length}"
+            fields = "\"t_mono_ms\":$tMono,\"source\":\"$source\"," +
+                "\"text_len\":${text.length},\"covered_audio_ms\":$covered," +
+                "\"queue_size\":$queue,\"is_partial\":$isPartial"
         )
+    }
+
+    /**
+     * R02/Frente B + R04/Frente B+C — parcial intra-decode do ORT coalescida.
+     *
+     * Regra de ouro: a parcial NUNCA entra no [LiveTextCommitter] e NUNCA
+     * reescreve `COMMITTED`. Passa pelo coalescedor (~180 ms, last-wins, fence
+     * por geração); o bypass definitivo cancela a pendência. Publica com spans
+     * (`REVIEWABLE + TRANSIENT`) e preserva scroll manual. Emite
+     * `clock_ui_publish` + `live_ui_publish` (`is_partial = true`) só quando há
+     * publicação efetiva.
+     */
+    private fun publishOrtPartialNow(gen: Long, partial: String, windowIndex: Int = -1) {
+        if (isDestroyed || !whisperSession.isCurrent(gen)) return
+        if (gen != liveOrtPartialGen && liveOrtPartialGen != 0L) return
+        val p = partial.trim()
+        if (p.isEmpty()) return
+        liveOrtPartialText = p
+        val coalescer = ensureLiveTranscriptCoalescer(gen)
+        coalescer.requestTransient(gen) {
+            if (isDestroyed || !whisperSession.isCurrent(gen)) return@requestTransient
+            if (gen != liveOrtPartialGen && liveOrtPartialGen != 0L) return@requestTransient
+            val committer = liveTextCommitter ?: return@requestTransient
+            val latest = liveOrtPartialText?.trim().orEmpty()
+            if (latest.isEmpty()) return@requestTransient
+            val parts = committer.displayParts()
+            val next = LiveTranscriptRenderer.compose(parts.committed, parts.reviewable, latest)
+            val ok = applyLivePatch(next, false)
+            if (!ok) return@requestTransient
+            if (liveFirstPartialMs < 0L && next.fullText.isNotEmpty() && liveMicStartedAt > 0L) {
+                liveFirstPartialMs = SystemClock.elapsedRealtime() - liveMicStartedAt
+            }
+            liveEvent(
+                "clock_ui_publish",
+                gen,
+                windowIndex,
+                fields = "\"source\":\"${LiveTextPublication.SOURCE_ORT_PARTIAL}\",\"chars\":${next.fullText.length}"
+            )
+            emitLiveUiPublish(
+                gen, windowIndex, LiveTextPublication.SOURCE_ORT_PARTIAL,
+                next.fullText, isPartial = true
+            )
+        }
+    }
+
+    // R02/Frente B — a parcial transitória é zerada com `liveOrtPartialText = null`
+    // nos pontos de conclusão do chunk (deliver/terminal); o oficial é
+    // republicado em seguida via [publishLiveTextNow].
+    // R03/Frente C — a cauda de prévia (`livePreviewText`) usa o MESMO slot
+    // transitório (mesmo `TextView`, nunca no committer, nunca reescreve
+    // COMMITTED), com fence extra por `openStartSample`.
+
+    /**
+     * R03/Frente C + R04/Frente B+C — prévia especulativa coalescida.
+     *
+     * A cauda já vem estabilizada ([LivePreviewTextStabilizer]) contra o
+     * `displayText()` corrente; aqui compõe via [LiveTranscriptRenderer] com
+     * `displayParts()` (sem duplicar fronteira) e publica como transitória
+     * com spans, fence por geração e coalescência (~180 ms, last-wins).
+     * Prévia vigente invalida a parcial ORT (nunca duas caudas).
+     */
+    private fun publishLivePreviewNow(gen: Long, openStartSample: Long, previewTail: String) {
+        if (isDestroyed || !whisperSession.isCurrent(gen)) return
+        if (gen != livePreviewGen && livePreviewGen != 0L) return
+        val p = previewTail.trim()
+        if (p.isEmpty()) {
+            if (livePreviewText != null) {
+                livePreviewText = null
+                livePreviewOpenStart = -1L
+            }
+            return
+        }
+        livePreviewText = p
+        livePreviewOpenStart = openStartSample
+        liveOrtPartialText = null
+        val coalescer = ensureLiveTranscriptCoalescer(gen)
+        coalescer.requestTransient(gen) {
+            if (isDestroyed || !whisperSession.isCurrent(gen)) return@requestTransient
+            if (gen != livePreviewGen && livePreviewGen != 0L) return@requestTransient
+            val committer = liveTextCommitter ?: return@requestTransient
+            val latest = livePreviewText?.trim().orEmpty()
+            if (latest.isEmpty()) return@requestTransient
+            val parts = committer.displayParts()
+            val next = LiveTranscriptRenderer.compose(parts.committed, parts.reviewable, latest)
+            val ok = applyLivePatch(next, false)
+            if (!ok) return@requestTransient
+            if (liveFirstPartialMs < 0L && next.fullText.isNotEmpty() && liveMicStartedAt > 0L) {
+                liveFirstPartialMs = SystemClock.elapsedRealtime() - liveMicStartedAt
+            }
+            liveEvent(
+                "clock_ui_publish",
+                gen,
+                -1,
+                fields = "\"source\":\"${LiveTextPublication.SOURCE_LIVE_PREVIEW}\",\"chars\":${next.fullText.length}"
+            )
+            emitLiveUiPublish(
+                gen, -1, LiveTextPublication.SOURCE_LIVE_PREVIEW,
+                next.fullText, isPartial = true
+            )
+        }
+    }
+
+    /**
+     * R03/Frente C — zera a cauda transitória (prévia + parcial ORT) e reseta
+     * o estabilizador, atomicamente antes de publicar o texto oficial.
+     * Chamar na thread do worker (antes do `post` na main).
+     *
+     * R04: não toca no coalescedor aqui — o `flushNow` do definitivo cancela a
+     * pendência na main; a ação pendente que disparar antes do flush lê campos
+     * já nulos e vira no-op (sem flicker).
+     */
+    private fun clearLiveTransientAndResetPreview() {
+        livePreviewStabilizer?.reset()
+        livePreviewText = null
+        livePreviewOpenStart = -1L
+        liveOrtPartialText = null
     }
 
     /** R5/A1: resultado da carga com diagnóstico ATRELADO À OPERAÇÃO (mesma
@@ -4335,8 +5558,22 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         }
     }
 
+    private fun microfoneCompativel(aoVivo: Boolean): Boolean {
+        val motivo = when {
+            aoVivo && vadSelection().mode != LocalVad.Mode.NONE ->
+                "O modo ao vivo usa segmentação própria. Selecione Sem VAD para continuar sem o filtro adicional."
+            else -> return true
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Configuração do microfone")
+            .setMessage(motivo)
+            .setPositiveButton("OK", null)
+            .show()
+        return false
+    }
+
     private fun startWhiteRecording() {
-        if (liveMicActive || isBusy || isTranscribing) return
+        if (liveMicActive || liveMicStopping || whiteRecordingActive || whiteRecordingFinishing || isBusy || isTranscribing) return
         limparResumo()
         // R4/C3: no laboratório a fonte de gravação pode ser injetada (arquivo
         // PCM); o caminho de permissão só é pulado quando HÁ injeção — em
@@ -4354,13 +5591,64 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             status.text = "Selecione um modelo."
             return
         }
-        if (!DownloadFileStorage.isComplete(modelFile(model), model.bytes)) {
-            confirmModelDownload(model)
-            return
+        val ortModel = if (WhisperOrtRoute.isEnabled(this)) {
+            val efetivo = WhisperOrtModelCatalog.modeloParaPedido(model.label)
+            if (efetivo == null || selectedLanguage.code !in setOf("pt", "en", "es")) {
+                status.text = "Selecione um modelo Onnx RT compatível e português, inglês ou espanhol."
+                return
+            }
+            // O1-R1 B2 (DEF-ORT-001) — branco oferece ATIVAR/BAIXAR como o
+            // arquivo já oferece; recusar mantém estado e mensagem.
+            val pacote = WhisperOrtPackageFlow.estado(this, efetivo)
+            if (pacote !is WhisperOrtPackageFlow.Estado.Pronto) {
+                val instalado = runCatching { WhisperOrtPackageFlow.temVersaoInstalada(this, efetivo) }.getOrDefault(false)
+                when (val decisao = WhisperOrtPackageDecision.decidir(pacote, instalado)) {
+                    is WhisperOrtPackageDecision.Acao.Ativar -> {
+                        oferecerAtivarMicBranco(efetivo, injectedRecording)
+                        return
+                    }
+                    is WhisperOrtPackageDecision.Acao.Baixar -> {
+                        oferecerDownloadMicBranco(efetivo, injectedRecording)
+                        return
+                    }
+                    is WhisperOrtPackageDecision.Acao.Bloquear -> {
+                        status.text = "Modelo ORT inválido ($efetivo): ${decisao.motivo}"
+                        return
+                    }
+                    is WhisperOrtPackageDecision.Acao.Pronto -> { /* segue */ }
+                }
+                status.text = "Instale ou ative $efetivo no Onnx RT pelo fluxo de arquivo antes de gravar."
+                return
+            }
+            // O1-R1 B3 — HYBRID em menor não grava em CPU sozinho.
+            val salvoBranco = WhisperSelectors.Hardware.fromPreference(selectorPrefs.getString("ort_hardware", null))
+            when (val hybridBranco = WhisperHybridDecision.resolver(
+                modeloEfetivo = efetivo,
+                salvo = salvoBranco,
+                admitted = admittedNpu(),
+                turboVerificado = verifiedNpuVersion(),
+                floatPronto = WhisperNpuFloatPacotes.prontoRapido(this, efetivo),
+            )) {
+                is WhisperHybridDecision.Saida.Recusa -> {
+                    oferecerEscolhaHybridBranco(efetivo, injectedRecording, hybridBranco)
+                    return
+                }
+                is WhisperHybridDecision.Saida.Efetivo -> { /* segue */ }
+            }
+            efetivo
+        } else {
+            if (!DownloadFileStorage.isComplete(modelFile(model), model.bytes)) {
+                confirmModelDownload(model)
+                return
+            }
+            null
         }
 
+        whiteRecordingOrtModel = ortModel
         whiteRecordingActive = true
         whiteRecordingStartedAt = SystemClock.elapsedRealtime()
+        // O1-R3/B1 (DEF-WCPP-015) — o job do microfone BRANCO começou.
+        iniciarJanelaDeSaida()
         buttonRecordingAction.setImageResource(R.drawable.ic_ffmpeg_cancel_red)
         buttonRecordingAction.setBackgroundResource(R.drawable.ffmpeg_outline_red_button_bg)
         buttonRecordingAction.contentDescription = "Parar gravação"
@@ -4370,6 +5658,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         findViewById<View>(R.id.button_select_media).isEnabled = false
         buttonTranscribe.isEnabled = false
         buttonModel.isEnabled = false
+        buttonLanguage.isEnabled = false
         updateSelectorAvailability()
 
         recordingPanel.visibility = View.VISIBLE
@@ -4409,27 +5698,54 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
 
         val pcm = whiteRecordingPcmFile
         val wav = whiteRecordingWavFile
+        val ortModel = whiteRecordingOrtModel
+        whiteRecordingFinishing = true
+        updateSelectorAvailability()
+        buttonRecordingAction.isEnabled = false
+        buttonLiveMicStop.isEnabled = false
+        buttonModel.isEnabled = false
+        buttonLanguage.isEnabled = false
+        findViewById<View>(R.id.button_select_media).isEnabled = false
+        buttonTranscribe.isEnabled = false
 
+        val gravador = whiteRecordingThread
         Thread {
-            try {
-                whiteRecordingThread?.join(3000)
-            } catch (_: Throwable) {}
-            whiteRecordingThread = null
-
-            if (pcm != null && pcm.exists() && pcm.length() > 0 && wav != null) {
-                writeWavFile(wav, pcm, 16000)
-                pcm.delete()
+            val capturaEncerrada = runCatching {
+                gravador?.join(3000)
+                if (gravador?.isAlive == true) {
+                    runCatching { whiteRecordingAudioRecord?.stop() }
+                    gravador.join(2000)
+                }
+                gravador?.isAlive != true
+            }.getOrDefault(false)
+            val pronta = capturaEncerrada && pcm != null && pcm.isFile && pcm.length() > 0 && wav != null &&
+                runCatching { writeWavFile(wav, pcm, 16000) }.isSuccess
+            pcm?.delete()
+            runOnUiThread {
+                whiteRecordingThread = null
                 whiteRecordingPcmFile = null
-
-                runOnUiThread {
+                whiteRecordingWavFile = null
+                whiteRecordingOrtModel = null
+                whiteRecordingFinishing = false
+                if (isDestroyed || isFinishing) {
+                    wav?.delete()
+                    return@runOnUiThread
+                }
+                buttonRecordingAction.isEnabled = true
+                buttonLiveMicStop.isEnabled = true
+                buttonModel.isEnabled = true
+                buttonLanguage.isEnabled = true
+                findViewById<View>(R.id.button_select_media).isEnabled = true
+                buttonTranscribe.isEnabled = true
+                updateTranscribeEnabled()
+                if (!pronta || wav == null) {
+                    wav?.delete()
+                    status.text = "Gravação vazia, cancelada ou não foi possível preparar o WAV."
+                } else if (ortModel != null) {
+                    despacharOrt(Uri.fromFile(wav), null, ortModel, ortModel, gravacaoTemporaria = wav)
+                } else {
                     transcribeRecordedWav(wav)
                 }
-            } else {
-                runOnUiThread {
-                    status.text = "Gravação vazia ou cancelada."
-                }
-                pcm?.delete()
-                wav?.delete()
             }
         }.start()
     }
@@ -4765,8 +6081,26 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                                 if (liveTranscriptText.text.isEmpty() && parsed.text.isNotBlank()) {
                                     liveTranscriptText.setText(parsed.text)
                                 }
+                                // O1-R2 (DEF-WCPP-009) — o microfone branco publica
+                                // a MESMA sessão de saída da rota de arquivo:
+                                // transcricoes.txt/html + log + terminal + saida.json.
+                                publicarSaidaDaRota(
+                                    origem = WhisperSaidaSessao.Origem.BRANCO,
+                                    jobId = jobIdGravacao.toString(),
+                                    geracao = sessionGeneration,
+                                    texto = liveTranscriptText.text.toString(),
+                                    logLinhas = listOf(
+                                        "modelo=${model.label}",
+                                        "backend=${backend.reportLabel}",
+                                        "duracao_ms=${duracaoWavMs ?: 0L}",
+                                    ),
+                                )
                             }
                         }
+                        // O1-R3/B1 (DEF-WCPP-015) — terminal SEM sessão publicada
+                        // (cancelled/erro/sem fala): as ações continuam recusando
+                        // com o motivo do terminal.
+                        encerrarSaidaSemSessao(status.text.toString())
                     }
                 }
             } catch (e: Throwable) {
@@ -4819,16 +6153,61 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         }.start()
     }
 
-    private fun startLiveMicTranscription() {
-        if (whiteRecordingActive || isBusy || isTranscribing) return
+    private fun startLiveMicTranscription() = startLiveMicTranscription(null)
+
+    private fun startLiveMicTranscription(injectedForTest: LivePcmSource?) {
+        if (whiteRecordingActive || whiteRecordingFinishing || liveMicActive || liveMicStopping || isBusy || isTranscribing || !microfoneCompativel(aoVivo = true)) return
         limparResumo()
         liveResumoPublicado = false
-        checkAudioPermission {
+        val start: () -> Unit = checkAudioPermission@{
             val model = selectedModel ?: run {
                 status.text = "Selecione um modelo."
                 return@checkAudioPermission
             }
-            if (!DownloadFileStorage.isComplete(modelFile(model), model.bytes)) {
+            val ort = if (WhisperOrtRoute.isEnabled(this)) {
+                val id = WhisperOrtModelCatalog.modeloParaPedido(model.label) ?: run {
+                    status.text = "Modelo sem suporte Onnx RT ao vivo."
+                    return@checkAudioPermission
+                }
+                // O1-R1 B2 (DEF-ORT-001) — vermelho pré-checa o pacote como o
+                // arquivo: instalado-inativo oferece ATIVAR, ausente oferece
+                // BAIXAR, inválido mostra o motivo. Sem automática.
+                val pacoteVermelho = WhisperOrtPackageFlow.estado(this, id)
+                if (pacoteVermelho !is WhisperOrtPackageFlow.Estado.Pronto) {
+                    val instaladoVermelho = runCatching { WhisperOrtPackageFlow.temVersaoInstalada(this, id) }.getOrDefault(false)
+                    when (val decisaoVermelha = WhisperOrtPackageDecision.decidir(pacoteVermelho, instaladoVermelho)) {
+                        is WhisperOrtPackageDecision.Acao.Ativar -> {
+                            oferecerAtivarMicVermelho(id)
+                            return@checkAudioPermission
+                        }
+                        is WhisperOrtPackageDecision.Acao.Baixar -> {
+                            oferecerDownloadMicVermelho(id)
+                            return@checkAudioPermission
+                        }
+                        is WhisperOrtPackageDecision.Acao.Bloquear -> {
+                            status.text = "Modelo ORT inválido ($id): ${decisaoVermelha.motivo}"
+                            return@checkAudioPermission
+                        }
+                        is WhisperOrtPackageDecision.Acao.Pronto -> { /* segue */ }
+                    }
+                }
+                // O1-R1 B3 — HYBRID em menor não inicia o ao vivo em CPU sozinho.
+                val salvoVermelho = WhisperSelectors.Hardware.fromPreference(selectorPrefs.getString("ort_hardware", null))
+                val hybridVermelho = WhisperHybridDecision.resolver(
+                    modeloEfetivo = id,
+                    salvo = salvoVermelho,
+                    admitted = admittedNpu(),
+                    turboVerificado = verifiedNpuVersion(),
+                    floatPronto = WhisperNpuFloatPacotes.prontoRapido(this, id),
+                )
+                if (hybridVermelho is WhisperHybridDecision.Saida.Recusa) {
+                    oferecerEscolhaHybridVermelho(id, injectedForTest, hybridVermelho)
+                    return@checkAudioPermission
+                }
+                val hardware = (hybridVermelho as WhisperHybridDecision.Saida.Efetivo).hardware
+                WhisperOrtRoute.LiveSelection(id, selectedLanguage.code, hardware, WhisperOrtRoute.threadsEfetivos(this))
+            } else null
+            if (ort == null && !DownloadFileStorage.isComplete(modelFile(model), model.bytes)) {
                 confirmModelDownload(model)
                 return@checkAudioPermission
             }
@@ -4837,6 +6216,9 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             // recusa, a preparação é DESFEITA localmente (idempotente, sem
             // tocar no dono antigo).
             liveMicActive = true
+            // O1-R3/B1 (DEF-WCPP-015) — o job do microfone VERMELHO começou: a
+            // sessão anterior (A) deixa de ser a saída até B publicar a dele.
+            iniciarJanelaDeSaida()
             buttonLiveMicStop.setImageResource(R.drawable.ic_ffmpeg_cancel_red)
             buttonLiveMicStop.setBackgroundResource(R.drawable.ffmpeg_outline_red_button_bg)
             buttonLiveMicStop.contentDescription = "Parar transcrição ao vivo"
@@ -4846,12 +6228,20 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             findViewById<View>(R.id.button_select_media).isEnabled = false
             buttonTranscribe.isEnabled = false
             buttonModel.isEnabled = false
+            buttonLanguage.isEnabled = false
             updateSelectorAvailability()
 
             recordingPanel.visibility = View.VISIBLE
             recordingTimer.text = "00:00.000"
             liveTranscriptContainer.visibility = View.VISIBLE
             liveTranscriptClipboardActions.visibility = View.VISIBLE
+            // R04/Frente C — novo job começa com tela limpa (texto puro, sem
+            // spans) e fronteira zerada; pendência transitória antiga descartada.
+            liveTranscriptText.setText("")
+            liveLastCommittedEndOffset = 0
+            liveLastPublishedText = null
+            liveUserTouchingTranscript = false
+            liveTranscriptCoalescer?.cancelPending()
 
             val backend = selectedBackend
             // R4/C1: SNAPSHOT dos settings/idioma/modelo/backend no INÍCIO do job;
@@ -4859,7 +6249,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             val liveSettings = LiveJobSettings(
                 language = selectedLanguage.code,
                 modelLabel = model.label,
-                backendLabel = backend.reportLabel,
+                backendLabel = ort?.let { "Onnx RT / ${it.hardware.label} (pedido)" } ?: backend.reportLabel,
                 beamSize = settings.beamSize,
                 bestOf = settings.bestOf,
                 wordTimestamps = settings.wordTimestamps,
@@ -4869,19 +6259,39 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             liveMicSettings = liveSettings
             liveChunkTally = LiveChunkTally()
             liveTerminalSnapshot = null
+            liveRecusaTextoFinal = null
+            // O1-R4/B3 — job novo começa com o acumulador de rotas zerado.
+            liveRotasEfetivas.limpar()
+            liveModeloOrtId = ort?.model
             liveReaderReason = ""
             liveWasCancelled = false
             liveStopFoiCancelamento = false
             liveStopDoUsuario = false
             val terminalLines = StringBuilder()
             liveTerminalLines = terminalLines
-            appendTerminal(terminalLines, "$ whisper-live --model ${model.fileName} --language ${liveSettings.language}")
-            appendTerminal(terminalLines, "backend: ${backend.reportLabel}")
+            appendTerminal(terminalLines, "$ whisper-live --model ${ort?.model ?: model.fileName} --language ${liveSettings.language}")
+            appendTerminal(terminalLines, "backend: ${liveSettings.backendLabel}")
             appendTerminal(terminalLines, "parametros efetivos (live): ${liveSettings.describe()}")
             status.text = "Carregando modelo para tempo real... (${liveSettings.describe()})"
             // W02: nova sessão descarta cancelamentos e callbacks da anterior.
             currentSessionGeneration = whisperSession.beginSession()
             val liveGeneration = currentSessionGeneration
+            // R04/Frente B+C — fence por geração: coalescedor novo (180 ms,
+            // last-wins, bypass definitivo) + fronteiras do job.
+            val freshCoalescer = LiveTranscriptCoalescer(
+                now = { SystemClock.uptimeMillis() },
+                postDelayed = { delay, action -> liveTranscriptText.postDelayed(action, delay) },
+            )
+            liveTranscriptCoalescer = freshCoalescer
+            freshCoalescer.reset(liveGeneration)
+            liveOrtPartialGen = liveGeneration
+            livePreviewGen = liveGeneration
+            livePreviewOpenStart = -1L
+            livePreviewText = null
+            liveOrtPartialText = null
+            livePreviewRunning = false
+            liveLastCommittedEndOffset = 0
+            liveLastPublishedText = null
             updateTerminalTextForGeneration(liveGeneration, terminalLines)
             // R11/D4 — execução iniciada pelo usuário e observável: FGS tipo
             // `microphone` (RECORD_AUDIO já autorizado por checkAudioPermission),
@@ -4918,11 +6328,12 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                 terminalSinkAtual = sinkDoJob
                 liveMicThread = Thread {
                     runLiveMicLoop(
-                        model, backend, settings, liveSettings, liveGeneration, tokenLive, sinkDoJob
+                        model, backend, settings, liveSettings, liveGeneration, tokenLive, sinkDoJob, ort, injectedForTest
                     )
                 }.also { it.start() }
             }
         }
+        checkAudioPermission(start)
     }
 
     /**
@@ -4958,14 +6369,16 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         liveStopDoUsuario = true
         timerHandler.removeCallbacks(recordingTicker)
 
-        // R13/F2-fix (achado F2: pedido→terminal 29.044 ms): parar NÃO é só
-        // "parar de capturar". O pedido de cancelamento é encaminhado AGORA, ao
-        // owner do job EM VOO, antes de qualquer join: a janela de ~82 s
-        // observa o abort na próxima fronteira segura (nó do grafo CPU) em vez
-        // de terminar inteira. O pendente é descartado, senão o próximo chunk
-        // viraria um decode novo com o pedido já consumido. Nada é revogado: o
-        // texto já publicado permanece e o cancel é por-dono (nunca anônimo).
-        liveStopRequest?.request(liveMicGeneration)
+        // R01/Frente C — parada NORMAL (botão vermelho) DRENA a cauda, não
+        // cancela: o leitor para de capturar (liveMicActive=false), o
+        // LiveVadSegmenter.flush() emite a cauda (kind="tail") e o worker
+        // drena o(s) último(s) chunk(s) + reparo deferido + finalize().
+        // Cancelamento explícito continua em cancelTranscription(), via
+        // LiveStopRequest (pipeline.cancel + committer.cancel + SOURCE_CANCEL_DROP).
+        // O teto de segurança (LIVE_MIC_STOP_TIMEOUT_MS) e o estado honesto
+        // de espera seguem em evaluateLiveMicStop(), sem nunca anunciar
+        // "finalizada" enquanto o worker estiver vivo.
+        liveMicPipeline?.requestStop()
 
         val thread = liveMicThread
         if (thread == null || !thread.isAlive) {
@@ -5059,7 +6472,9 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             }
             mostrarResumo(
                 modelo = settingsDesteStop?.modelLabel,
+                // O1-R1 B4 — cartão com o EFETIVO; sem recibo/chunks = indisponível genuíno.
                 backendLabel = settingsDesteStop?.backendLabel,
+                hardwareEfetivo = hardwareEfetivoLiveParaCartao(settingsDesteStop?.backendLabel, "completeLiveMicStop"),
                 concluidos = 0,
                 total = 1,
                 duracaoMs = null,
@@ -5111,6 +6526,20 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         // genérica — o retrato terminal (preservado ANTES do pipeline sumir)
         // manda na UI: veredito + duração + amostras falhas/perdidas/canceladas
         // + motivo + parâmetros efetivos.
+        // R02/Frente C — registra `stop_finalize_ms` (tempo entre o pedido de
+        // stop e o terminal na UI). `liveMicStopStartedAt <= 0` = sem pedido
+        // (término por EOF/erro): 0 e evento omitido.
+        val stopFinalizeMs = if (liveMicStopStartedAt > 0L) {
+            SystemClock.elapsedRealtime() - liveMicStopStartedAt
+        } else 0L
+        if (stopFinalizeMs > 0L) {
+            liveEvent(
+                "live_stop_finalize",
+                liveStamp.currentJobGeneration(),
+                fields = "\"stop_finalize_ms\":$stopFinalizeMs"
+            )
+        }
+        liveMicStopStartedAt = 0L
         val snapshot = liveTerminalSnapshot
         if (snapshot != null) {
             status.text = snapshot.statusLine()
@@ -5120,8 +6549,41 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             }
             liveEvent("live_stop_ui", liveStamp.currentJobGeneration(), fields = "\"status\":\"${snapshot.statusLine().replace("\"", "'")}\"")
         } else {
-            status.text = "Transcrição ao vivo finalizada."
+            // O1-R1 B1 (DEF-ORT-008) — recusa de carga preserva o motivo via
+            // seam puro; nunca "finalizada" para sessão sem `model_ready`.
+            // Término normal sem snapshot mantém o texto de sucesso atual.
+            val recusa = liveRecusaTextoFinal
+            status.text = recusa ?: WhisperLiveRecusaPolicy.FINALIZADA
         }
+
+        // O1-R2 (DEF-WCPP-009) — o microfone VERMELHO publica a MESMA sessão de
+        // saída da rota de arquivo (texto final + transcricoes.txt/html + log +
+        // terminal + saida.json). Sem isso o Exportar após o ao vivo morria em
+        // silêncio (sem sessão) ou entregava o arquivo de outro job.
+        // O1-R2 (DEF-WCPP-002/015) — a saída do ao vivo é o texto COMMITADO do
+        // job (`LiveTextCommitter.displayText`: committed + reviewable), nunca a
+        // cauda de PRÉVIA que ainda está no widget. A prévia é transitória: se
+        // ela virasse resultado, a tela (que volta ao commitado no próximo
+        // render) passaria a divergir do arquivo.
+        val textoCommitado = runCatching {
+            liveTextCommitter?.displayText()?.trim().orEmpty()
+        }.getOrDefault("")
+        val textoDaSaida = textoCommitado.ifBlank { liveTranscriptText.text.toString() }
+        publicarSaidaDaRota(
+            origem = WhisperSaidaSessao.Origem.VERMELHO,
+            jobId = liveStamp.currentJobId().toString(),
+            geracao = if (genDesteStop > 0L) genDesteStop else currentSessionGeneration,
+            texto = textoDaSaida,
+            logLinhas = listOf(
+                "modelo=${settingsDesteStop?.modelLabel ?: "?"}",
+                "backend=${settingsDesteStop?.backendLabel ?: "?"}",
+                "stop_finalize_ms=$stopFinalizeMs",
+            ),
+        )
+        // O1-R3/B1 (DEF-WCPP-015) — terminal SEM sessão publicada (sem texto,
+        // recusa na carga, cancelamento): as ações continuam recusando com o
+        // motivo do terminal; a sessão anterior não volta.
+        encerrarSaidaSemSessao(status.text.toString())
     }
 
     /**
@@ -5141,6 +6603,8 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         geracaoJob: Long,
         tokenReserva: Long,
         sinkDoJob: WhisperJobTerminalSink,
+        ort: WhisperOrtRoute.LiveSelection?,
+        injectedForTest: LivePcmSource?,
     ) {
         // R56/B01-B07 — o ACK só sai com término COMPROVADO e pela INSTÂNCIA do
         // próprio job. Exceção no corpo pode acontecer com o pipeline em voo;
@@ -5149,7 +6613,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         var corpoConcluiu = false
         try {
             runLiveMicLoopCorpo(
-                model, backend, settings, liveSettings, geracaoJob, tokenReserva, sinkDoJob
+                model, backend, settings, liveSettings, geracaoJob, tokenReserva, sinkDoJob, ort, injectedForTest
             )
             corpoConcluiu = true
         } catch (t: Throwable) {
@@ -5185,6 +6649,8 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         geracaoJob: Long,
         tokenReserva: Long,
         sinkDoJob: WhisperJobTerminalSink,
+        ort: WhisperOrtRoute.LiveSelection?,
+        injectedForTest: LivePcmSource?,
     ) {
         val sampleRate = 16000
         val channelConfig = AudioFormat.CHANNEL_IN_MONO
@@ -5192,12 +6658,14 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         // R4/C3: fonte injetada SÓ no flavor de lab (produção devolve null e o
         // caminho é AudioRecord puro). Nada de algoritmo próprio do lab: é o
         // MESMO laço leitor->spool->worker do produto.
-        val injectedSource = WhisperLabSeams.injectedLiveSource(this)
+        val injectedSource = injectedForTest ?: WhisperLabSeams.injectedLiveSource(this)
         val minBuffer = if (injectedSource != null) 8192 else AudioRecord.getMinBufferSize(sampleRate, channelConfig, encoding)
         if (minBuffer <= 0) {
             mostrarResumo(
                 modelo = liveSettings.modelLabel,
+                // O1-R1 B4 — sem pipeline/recibo: indisponível genuíno quando ORT.
                 backendLabel = liveSettings.backendLabel,
+                hardwareEfetivo = hardwareEfetivoLiveParaCartao(liveSettings.backendLabel, "sem_audio"),
                 concluidos = 0,
                 total = 1,
                 duracaoMs = null,
@@ -5231,7 +6699,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         // terminal; o pedido é idempotente (clique duplo/notificação).
         liveMicGeneration = sessionGeneration
         liveStopRequest = LiveStopRequest(
-            cancelNative = { gen -> whisperSession.cancel(gen) },
+            cancelNative = { gen -> if (ort == null) whisperSession.cancel(gen) },
             cancelPipeline = { liveMicPipeline?.cancel() },
             onForwarded = { gen ->
                 liveEvent(
@@ -5263,7 +6731,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         )
         // R8/A2: marcador `faJobBegin` no log nativo — delimita o estado FA do
         // job DO AO VIVO (leitura posterior nunca herda o job anterior).
-        whisperSession.faJobBegin("live")
+        if (ort == null) whisperSession.faJobBegin("live")
         try {
         // R4/C3: atraso injetável ANTES do load (somente lab; 0 em produção) —
         // alimenta os cenários de cancel/sair DURANTE o load.
@@ -5272,9 +6740,41 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         if (loadDelay > 0) {
             try { Thread.sleep(loadDelay) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
         }
-        val modelLoaded = synchronized(modelLoadLock) {
-            ensureModelLoaded(model, backend, settings.flashAttention, sessionGeneration)
+        val ortDecoder = ort?.let { sel ->
+            runCatching {
+                WhisperOrtRoute.prepareLive(
+                    applicationContext,
+                    sel,
+                    onPartialText = { partial ->
+                        // R02/Frente B — parcial intra-decode no worker: publica como
+                        // cauda transitória na UI (nunca no committer). Fence por
+                        // geração; cancel nunca emite (o gerador já garante).
+                        // R03/Frente C — suprimida enquanto uma prévia ORT decodifica
+                        // no mesmo worker (a prévia entrega o resultado ao fim da
+                        // janela curta; parcial intermediária só geraria flicker).
+                        if (livePreviewRunning) return@prepareLive
+                        val gen = sessionGeneration
+                        runOnUiThread {
+                            if (!isDestroyed && whisperSession.isCurrent(gen)) {
+                                publishOrtPartialNow(gen, partial)
+                            }
+                        }
+                    },
+                    // O1-R1 B4 — rota EFETIVA por chunk para o cartão.
+                    onRotaEfetiva = { rota ->
+                        liveRotasEfetivas.registrar(rota)
+                        // O1-R4/B1 — diagnóstico (no-op no produto): cada
+                        // chamada do motor, com geração e instância da Activity.
+                        WhisperLabSeams.liveRotaObservada(
+                            rota, sessionGeneration, System.identityHashCode(this@WhisperActivity)
+                        )
+                    },
+                )
+            }
         }
+        val modelLoaded = if (ortDecoder == null) synchronized(modelLoadLock) {
+            ensureModelLoaded(model, backend, settings.flashAttention, sessionGeneration)
+        } else EnsureLoadResult(ortDecoder.isSuccess, ortDecoder.exceptionOrNull()?.message.orEmpty(), "")
         if (!modelLoaded.ok) {
             // R5/A1: diagnóstico capturado no WORKER e atrelado à operação; o
             // post abaixo só entrega DADOS IMUTÁVEIS e re-checa o lease/destroy
@@ -5315,7 +6815,10 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             )
             mostrarResumo(
                 modelo = liveSettings.modelLabel,
-                backendLabel = liveSettings.backendLabel,
+                // O1-R1 B4 — recusa na carga: sem chunks/recibo = indisponível
+                // genuíno (nunca o pedido no lugar do efetivo).
+                backendLabel = null,
+                hardwareEfetivo = hardwareEfetivoLiveParaCartao(null, "carga_recusada"),
                 concluidos = 0,
                 total = 1,
                 duracaoMs = null,
@@ -5332,8 +6835,23 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                     liveEvent("stale_post_dropped", sessionGeneration, fields = "\"kind\":\"live_load_refused\",\"why\":\"destroyed\"")
                     return@runOnUiThread
                 }
+                // O1-R1 B1 (DEF-ORT-008) — texto final via seam puro, com motivo
+                // NPU da admissão quando a recusa for da HTP; preservado para
+                // `completeLiveMicStop()` não sobrescrever com "finalizada".
+                val motivoNpu = if (reason.contains("NPU", ignoreCase = true)) {
+                    runCatching { WhisperOrtHtpRota.motivoRota() }.getOrNull()
+                } else null
+                val textoRecusa = WhisperLiveRecusaPolicy.textoFinal(
+                    fase = LiveJobPhase.LOAD,
+                    outcome = if (supersededOnRefusal != null) LiveJobOutcome.CANCELLED else LiveJobOutcome.ERROR,
+                    motivo = reason,
+                    temSnapshot = false,
+                    linhaSnapshot = null,
+                    motivoNpu = motivoNpu,
+                )
+                liveRecusaTextoFinal = textoRecusa
                 val ran = whisperSession.runIfCurrent(sessionGeneration) {
-                    status.text = "Erro no modelo: $reason"
+                    status.text = textoRecusa
                     stopLiveMicTranscription()
                 }
                 if (!ran) {
@@ -5385,7 +6903,9 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             )
             mostrarResumo(
                 modelo = liveSettings.modelLabel,
-                backendLabel = liveSettings.backendLabel,
+                // O1-R1 B4 — cancel após carga, sem pipeline: indisponível genuíno.
+                backendLabel = null,
+                hardwareEfetivo = hardwareEfetivoLiveParaCartao(null, "cancel_pos_carga"),
                 concluidos = 0,
                 total = 1,
                 duracaoMs = null,
@@ -5460,6 +6980,21 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         liveFirstIncrementalMs = -1L
         liveIncrementalShown = false
         liveLastPublishedText = null
+        // R04/Frente C — fronteira COMMITTED por geração (worker confirma o
+        // reset da UI; idempotente).
+        liveLastCommittedEndOffset = 0
+        // R02/Frente B+C — estado da parcial transitória e da cobertura de áudio.
+        liveOrtPartialText = null
+        liveOrtPartialGen = sessionGeneration
+        // R03/Frente C — perfil e política por job: prévia só em `C2`/`C2_700`.
+        val previewEnabledForJob = LiveStrategyProfiles.previewEnabled(strategy)
+        livePreviewPolicy = if (previewEnabledForJob) LivePreviewPolicy(enabled = true) else null
+        livePreviewStabilizer = if (previewEnabledForJob) LivePreviewTextStabilizer() else null
+        livePreviewGen = sessionGeneration
+        livePreviewOpenStart = -1L
+        livePreviewText = null
+        livePreviewRunning = false
+        liveCoveredAudioMs = 0L
         liveDecodeWallMsTotal = 0L
         liveDecodeWindowsCount = 0
         liveRepairAttemptIds.reset()
@@ -5541,13 +7076,153 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             val liveAttemptKey = TranscriptionJobResults.ledger.beginAttempt(
                 liveJobId, sessionGeneration, "live-pcm", LiveEventIdentity.runId, activityInstanceId
             )
+            // R03/Frente B+C — prévia *latest-only* fora do spool (só em C2/C2_700).
+            // Objeto de opções explícito (sem lambda opcional por último).
+            liveOrtDecodeForPreview = runCatching { ortDecoder?.getOrThrow() }.getOrNull()
+            val previewConfig: LivePcmPipeline.PreviewConfig? = run {
+                val policy = livePreviewPolicy ?: return@run null
+                if (!previewEnabledForJob) return@run null
+                val runner = object : LivePcmPipeline.PreviewRunner {
+                    override fun shouldRunPreview(
+                        snapshot: LiveOpenSpeechSnapshot,
+                        queueSize: Int,
+                    ): LivePreviewPolicy.Decision {
+                        val p = livePreviewPolicy ?: return LivePreviewPolicy.Decision.Skip(
+                            LivePreviewPolicy.SkipReason.DISABLED, 2_000L
+                        )
+                        val now = System.currentTimeMillis()
+                        val d = p.decide(
+                            nowMs = now,
+                            inSpeech = true,
+                            queueSize = queueSize,
+                            stopping = false,
+                            cancelled = false,
+                            remainingToMaxMs = snapshot.remainingToMaxMs,
+                            openStartSample = snapshot.openStartSample,
+                            snapshotEndSample = snapshot.snapshotEndSample,
+                            quietRunMs = snapshot.quietRunMs,
+                        )
+                        if (d is LivePreviewPolicy.Decision.Skip) {
+                            liveEvent(
+                                "live_preview_skipped",
+                                sessionGeneration,
+                                fields = "\"reason\":\"${d.reason.name.lowercase()}\"," +
+                                    "\"queue_size\":$queueSize," +
+                                    "\"ema_rtf\":${p.emaDefinitiveRtfOrNull() ?: -1.0}," +
+                                    "\"ema_preview_ms\":${p.emaPreviewMsOrNull()?.toLong() ?: -1L}"
+                            )
+                        }
+                        return d
+                    }
+
+                    override fun runPreview(
+                        request: LivePcmPipeline.PreviewRequest,
+                        isPreempted: () -> Boolean,
+                    ) {
+                        runLivePreviewOnce(request, liveSettings, sessionGeneration, tokenReserva, isPreempted)
+                    }
+                }
+                LivePcmPipeline.PreviewConfig(
+                    runner = runner,
+                    maxAudioSamples = 8 * 16_000,
+                    contextMs = 1_000,
+                )
+            }
             val coordinator = LiveTranscriptionCoordinator<LiveChunkResult>(
                 spoolDir = cacheDir,
                 chunkSamples = chunkSamples,
                 contextSamples = contextSamples,
                 planner = planner,
+                preview = previewConfig,
                 readBufferBytes = minBuffer.coerceAtLeast(4096),
-                processChunk = { chunk -> transcribeLiveChunk(chunk, liveSettings, sessionGeneration, tokenReserva) },
+                processChunk = { chunk ->
+                    val decode = ortDecoder?.getOrThrow()
+                    if (decode == null) transcribeLiveChunk(chunk, liveSettings, sessionGeneration, tokenReserva)
+                    else {
+                        // R01/Frente B: paridade com o CPP — reparo deferido fora
+                        // do lock do pipeline, antes do decode deste chunk.
+                        val repairCommitterOrt = liveTextCommitter
+                        if (repairCommitterOrt != null && repairCommitterOrt.pendingRepairCount() > 0) {
+                            runLiveRepairPass(repairCommitterOrt, liveSettings, sessionGeneration, tokenReserva, decode)
+                            postIfCurrent(sessionGeneration) {
+                                publishLiveTextNow(sessionGeneration, LiveTextPublication.SOURCE_REPAIR)
+                            }
+                        }
+                        // R01/Frente C: parada normal drena; só cancelamento
+                        // explícito ou troca de sessão aborta o chunk em voo.
+                        val cancelled = {
+                            WhisperOrtLiveSegments.deveCancelarChunkOrt(
+                                liveMicActive = liveMicActive,
+                                liveStopDoUsuario = liveStopDoUsuario,
+                                liveStopFoiCancelamento = liveStopFoiCancelamento,
+                                sessaoAtual = whisperSession.isCurrent(sessionGeneration),
+                            )
+                        }
+                        if (cancelled()) LiveChunkResult.Cancelled("Onnx RT cancelado")
+                        else if (LiveEnergyGate.isDigitalSilence(LiveEnergyGate.measure(chunk.pcm))) {
+                            // R01/Frente B: telemetria do portão, como no CPP.
+                            liveEvent(
+                                "live_window",
+                                sessionGeneration,
+                                chunk.index,
+                                fields = "\"unique_start\":${chunk.uniqueStartSample}," +
+                                    "\"unique_end\":${chunk.uniqueEndSample},\"context_samples\":${chunk.contextSamplesInChunk}," +
+                                    "\"decode_samples\":${chunk.sampleCount},\"wall_ms\":0,\"kind\":\"gate\"," +
+                                    "\"gate_reason\":\"zero-digital\",\"text_len\":0"
+                            )
+                            LiveChunkResult.NoSpeech("zero-digital")
+                        } else {
+                            // R01/Frente B: paridade de telemetria/contadores.
+                            val t0 = SystemClock.elapsedRealtime()
+                            liveEvent(
+                                "clock_worker_start",
+                                sessionGeneration,
+                                chunk.index,
+                                fields = "\"unique_start\":${chunk.uniqueStartSample},\"unique_end\":${chunk.uniqueEndSample}," +
+                                    "\"t_start_mono\":$t0"
+                            )
+                            if (liveFirstSpeechMs < 0L) {
+                                liveFirstSpeechMs = SystemClock.elapsedRealtime() - liveMicStartedAt
+                                val markerFields = "\"ms_job\":$liveFirstSpeechMs,\"unique_start\":${chunk.uniqueStartSample}"
+                                liveEvent("live_first_speech", sessionGeneration, chunk.index, fields = markerFields)
+                                liveEvent("first_window_ready", sessionGeneration, chunk.index, fields = markerFields)
+                            }
+                            WhisperJobService.markWorkerStarted(this, tokenReserva)
+                            val outcome = runCatching { decode(chunk.pcm, cancelled) }
+                                .getOrElse { LiveChunkResult.Failed(it.message ?: "Erro no segmento Onnx RT") }
+                            val wallMs = SystemClock.elapsedRealtime() - t0
+                            liveDecodeWallMsTotal += wallMs
+                            liveDecodeWindowsCount += 1
+                            // R03/Frente C — alimenta a EMA do RTF definitivo
+                            // (ambos os motores; prévia nunca entra nestes totais).
+                            // R06a/1.3 — repassa o índice da janela p/ proteger o
+                            // `ema_rtf` contra a janela 0 curta/fria.
+                            runCatching {
+                                val uniqueMs = chunk.uniqueSampleCount.toLong() * 1000L / 16_000L
+                                livePreviewPolicy?.recordDefinitiveChunk(uniqueMs, wallMs, chunk.index)
+                            }
+                            val kind = when (outcome) {
+                                is LiveChunkResult.Success -> "ok"
+                                is LiveChunkResult.NoSpeech -> "silence"
+                                is LiveChunkResult.Failed -> "fail"
+                                is LiveChunkResult.Cancelled -> "cancel"
+                            }
+                            val textLen = (outcome as? LiveChunkResult.Success)?.text?.length ?: 0
+                            val textField = (outcome as? LiveChunkResult.Success)?.text?.let { jsonEscape(it) } ?: ""
+                            liveEvent(
+                                "live_window",
+                                sessionGeneration,
+                                chunk.index,
+                                fields = "\"unique_start\":${chunk.uniqueStartSample}," +
+                                    "\"unique_end\":${chunk.uniqueEndSample},\"context_samples\":${chunk.contextSamplesInChunk}," +
+                                    "\"decode_samples\":${chunk.sampleCount},\"wall_ms\":$wallMs,\"kind\":\"$kind\",\"text_len\":$textLen," +
+                                    "\"text\":\"$textField\"," +
+                                    "\"t_start_mono\":$t0,\"t_end_mono\":${t0 + wallMs}"
+                            )
+                            outcome
+                        }
+                    }
+                },
                 silenceCheck = { it is LiveChunkResult.NoSpeech },
                 failureCheck = { it is LiveChunkResult.Failed },
                 maxSpoolBytes = WhisperLabSeams.spoolLimitBytes() ?: DEFAULT_LIVE_SPOOL_MAX_BYTES,
@@ -5562,6 +7237,9 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                         liveChunkTally?.count(result)
                         when (result) {
                             is LiveChunkResult.Success -> {
+                                // R02/Frente C — cobertura de áudio até aqui (ms).
+                                val coveredMs = chunk.uniqueEndSample / 16L
+                                if (coveredMs > liveCoveredAudioMs) liveCoveredAudioMs = coveredMs
                                 // R6/D2: commit por alinhamento (contexto×único);
                                 // provisório é revisável, comprometido não.
                                 val info = committer.onWindow(
@@ -5630,6 +7308,11 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                                     // terminado depois de uma nova sessão começar).
                                     whisperSession.runIfCurrent(sessionGeneration) {
                                         // R8/D — clock de PUBLICAÇÃO na UI (executou na main).
+                                        // R02/Frente B — zera a parcial transitória e
+                                        // publica o texto oficial do committer.
+                                        // R03/Frente C — reseta o estabilizador e zera a
+                                        // cauda de prévia atomicamente antes do oficial.
+                                        clearLiveTransientAndResetPreview()
                                         publishLiveTextNow(sessionGeneration, LiveTextPublication.SOURCE_COMMIT, chunk.index)
                                     }
                                 }
@@ -5645,12 +7328,33 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                             is LiveChunkResult.Failed -> {
                                 // Erro de chunk NÃO encerra o job: trecho aceito
                                 // conservado; motivo visível no terminal/status.
+                                // R02/Frente B — derruba a parcial transitória e
+                                // republica o oficial (remove a cauda).
+                                // R03/Frente C — idem para a cauda de prévia.
+                                clearLiveTransientAndResetPreview()
+                                runOnUiThread {
+                                    whisperSession.runIfCurrent(sessionGeneration) {
+                                        publishLiveTextNow(sessionGeneration, LiveTextPublication.SOURCE_COMMIT, chunk.index)
+                                    }
+                                }
                                 appendLiveTerminal(sessionGeneration, "chunk ${chunk.index}: ERRO — ${result.reason}")
                                 postIfCurrent(sessionGeneration) { status.text = "Falha em trecho ao vivo: ${result.reason}" }
                             }
-                            is LiveChunkResult.Cancelled ->
+                            is LiveChunkResult.Cancelled -> {
+                                // R02/Frente B — cancel derruba a parcial.
+                                // R03/Frente C — idem para a cauda de prévia.
+                                clearLiveTransientAndResetPreview()
+                                runOnUiThread {
+                                    whisperSession.runIfCurrent(sessionGeneration) {
+                                        publishLiveTextNow(sessionGeneration, LiveTextPublication.SOURCE_CANCEL_DROP, chunk.index)
+                                    }
+                                }
                                 appendLiveTerminal(sessionGeneration, "chunk ${chunk.index}: cancelado (${result.reason})")
-                            is LiveChunkResult.NoSpeech -> {}
+                            }
+                            is LiveChunkResult.NoSpeech -> {
+                                // R02/Frente B — silêncio derruba a parcial.
+                                liveOrtPartialText = null
+                            }
                         }
                     } else if (!ok) {
                         appendLiveTerminal(sessionGeneration, "chunk ${chunk.index}: EXCEÇÃO no worker (contada em falha)")
@@ -5668,7 +7372,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                     if (!cancelled) {
                         val repairCommitter = liveTextCommitter
                         if (repairCommitter != null && repairCommitter.pendingRepairCount() > 0) {
-                            runLiveRepairPass(repairCommitter, liveSettings, sessionGeneration, tokenReserva)
+                            runLiveRepairPass(repairCommitter, liveSettings, sessionGeneration, tokenReserva, ortDecoder?.getOrThrow())
                         }
                     }
                     // R6/D2: stop/EOF DRENAM a cauda provisória; cancel NÃO a
@@ -5794,6 +7498,11 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                     // da última janela. Sem isto, w01 (palavra única), f05a/f03
                     // (cauda pós-fala) e d01-inject (frase re-decodificada)
                     // terminavam invisíveis no texto final.
+                    // R02/Frente B — zera a parcial transitória antes do oficial.
+                    // R03/Frente C — idem para a cauda de prévia + reset do estabilizador.
+                    clearLiveTransientAndResetPreview()
+                    livePreviewRunning = false
+                    liveOrtDecodeForPreview = null
                     if (!cancelled) {
                         runOnUiThread {
                             publishLiveTextNow(
@@ -5991,7 +7700,10 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                 )
                 mostrarResumo(
                     modelo = liveSettings.modelLabel,
+                    // O1-R1 B4 — cartão com o EFETIVO do recibo/chunks (composição
+                    // multirrota); pedido nunca no lugar do efetivo.
                     backendLabel = liveSettings.backendLabel,
+                    hardwareEfetivo = hardwareEfetivoLiveParaCartao(liveSettings.backendLabel, "stop_pipeline"),
                     concluidos = if (statusLive == WhisperResumoStatus.CONCLUIDO) 1 else 0,
                     total = 1,
                     duracaoMs = transcritoMs.takeIf { it > 0L },
@@ -6020,7 +7732,9 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                 // (Cancelado/Erro), 0 fonte concluída e nenhuma duração inventada.
                 mostrarResumo(
                     modelo = liveSettings.modelLabel,
+                    // O1-R1 B4 — sem pipeline: indisponível genuíno quando ORT.
                     backendLabel = liveSettings.backendLabel,
+                    hardwareEfetivo = hardwareEfetivoLiveParaCartao(liveSettings.backendLabel, "stop_sem_pipeline"),
                     concluidos = 0,
                     total = 1,
                     duracaoMs = null,
@@ -6077,6 +7791,9 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             // R4/C2: cleanup do spool AGORA (worker terminal) e handle liberado.
             try { pipelineNow?.close() } catch (_: Throwable) {}
             liveMicPipeline = null
+            // R03/Frente C — libera o decode de prévia e o flag de supressão.
+            liveOrtDecodeForPreview = null
+            livePreviewRunning = false
             // R5/A3: AudioRecord encerrado EXATAMENTE uma vez — se o onDestroy
             // já parou/liberou (e desregistrou do campo), o laço não libera de
             // novo; liberar duas vezes quem ainda é dono.
@@ -6228,37 +7945,47 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                     val cbChunk = chunk.index
                     runOnUiThread {
                         if (!isDestroyed && whisperSession.isCurrent(cbGeneration)) {
-                            val base = liveTextCommitter?.displayText().orEmpty()
-                            val merged = (if (base.isBlank()) incText else "$base $incText").trim()
-                            if (merged.isNotEmpty()) {
-                                liveTranscriptText.setText(merged)
-                                liveTranscriptText.setSelection(liveTranscriptText.text.length)
-                                liveLastPublishedText = merged
-                                liveIncrementalShown = true
-                                val isFirst = incOnce.compareAndSet(false, true)
-                                if (liveFirstIncrementalMs < 0L) {
-                                    liveFirstIncrementalMs = SystemClock.elapsedRealtime() - liveMicStartedAt
-                                }
-                                val sinceSpeech = if (liveFirstSpeechMs >= 0L) {
-                                    SystemClock.elapsedRealtime() - liveMicStartedAt - liveFirstSpeechMs
-                                } else -1L
-                                liveEvent(
-                                    "clock_ui_publish",
-                                    cbGeneration,
-                                    cbChunk,
-                                    fields = "\"source\":\"incremental\",\"chars\":${merged.length}," +
-                                        "\"first\":$isFirst,\"ms_job\":${SystemClock.elapsedRealtime() - liveMicStartedAt}," +
-                                        "\"ms_desde_1a_fala\":$sinceSpeech"
+                            // R04: incremental (lab) também usa o renderizador
+                            // (displayParts + compose + patch incremental com
+                            // spans, sem setText de tela inteira e sem saltar
+                            // scroll). Eventos próprios preservados; sem
+                            // live_ui_publish (como antes).
+                            val parts = liveTextCommitter?.displayParts()
+                            if (parts != null) {
+                                val next = LiveTranscriptRenderer.compose(
+                                    parts.committed, parts.reviewable, incText
                                 )
-                                if (isFirst) {
-                                    liveEvent(
-                                        "live_first_incremental_partial",
-                                        cbGeneration,
-                                        cbChunk,
-                                        fields = "\"ms_job\":${liveFirstIncrementalMs}," +
-                                            "\"ms_desde_1a_fala\":$sinceSpeech," +
-                                            "\"ms_desde_capture_start\":${SystemClock.elapsedRealtime() - liveMicStartedAt}"
-                                    )
+                                if (next.fullText.isNotEmpty()) {
+                                    val ok = applyLivePatch(next, false)
+                                    if (ok) {
+                                        liveIncrementalShown = true
+                                        val isFirst = incOnce.compareAndSet(false, true)
+                                        if (liveFirstIncrementalMs < 0L) {
+                                            liveFirstIncrementalMs =
+                                                SystemClock.elapsedRealtime() - liveMicStartedAt
+                                        }
+                                        val sinceSpeech = if (liveFirstSpeechMs >= 0L) {
+                                            SystemClock.elapsedRealtime() - liveMicStartedAt - liveFirstSpeechMs
+                                        } else -1L
+                                        liveEvent(
+                                            "clock_ui_publish",
+                                            cbGeneration,
+                                            cbChunk,
+                                            fields = "\"source\":\"incremental\",\"chars\":${next.fullText.length}," +
+                                                "\"first\":$isFirst,\"ms_job\":${SystemClock.elapsedRealtime() - liveMicStartedAt}," +
+                                                "\"ms_desde_1a_fala\":$sinceSpeech"
+                                        )
+                                        if (isFirst) {
+                                            liveEvent(
+                                                "live_first_incremental_partial",
+                                                cbGeneration,
+                                                cbChunk,
+                                                fields = "\"ms_job\":${liveFirstIncrementalMs}," +
+                                                    "\"ms_desde_1a_fala\":$sinceSpeech," +
+                                                    "\"ms_desde_capture_start\":${SystemClock.elapsedRealtime() - liveMicStartedAt}"
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -6285,6 +8012,15 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                     liveSettings.vadFilter,
                     liveSettings.vadModelPath,
                     chunkCallback
+                    // R06c — a janela DEFINITIVA (2–11 s) fica no DEFAULT SEGURO
+                    // (`audio_ctx = 0` → 1.500 posições), SEM `WinMode.WINDOW`.
+                    // A R06b provou que o contexto reduzido é 3,3× mais rápido
+                    // (RTF p50 0,81 → 0,24), mas degenera em LOOPS DE REPETIÇÃO
+                    // em 2–4/11 janelas definitivas (WER@N2 34 % → 130 %). No
+                    // texto final isso é inaceitável: a Otimização do encoder
+                    // volta ao default e o ganho de RTF fica só na PRÉVIA
+                    // descartável (`transcribeLivePreviewCpp`, que nunca entra no
+                    // `LiveTextCommitter`).
                 )
             }
             // R4/C3: substituição injetada (lab) atravessa o MESMO parse e a
@@ -6302,6 +8038,14 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
             val wallMs = SystemClock.elapsedRealtime() - t0
             liveDecodeWallMsTotal += wallMs
             liveDecodeWindowsCount += 1
+            // R03/Frente C — alimenta a EMA do RTF definitivo (CPP; a prévia
+            // nunca entra nestes totais).
+            // R06a/1.3 — repassa o índice da janela p/ proteger o `ema_rtf`
+            // contra a janela 0 curta/fria.
+            runCatching {
+                val uniqueMs = chunk.uniqueSampleCount.toLong() * 1000L / 16_000L
+                livePreviewPolicy?.recordDefinitiveChunk(uniqueMs, wallMs, chunk.index)
+            }
             val kind = when (outcome) {
                 is LiveChunkResult.Success -> "ok"
                 is LiveChunkResult.NoSpeech -> "silence"
@@ -6333,6 +8077,286 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
     }
 
     /**
+     * R03/Frente C — UMA prévia especulativa *latest-only* fora do spool.
+     * Roda na thread do worker do pipeline, FORA do `lock` (o `feed()` nunca
+     * bloqueia). Nunca toca em `liveDecodeWallMsTotal`, `liveDecodeWindowsCount`
+     * ou `LiveChunkTally` (estatísticas definitivas puras); nunca insere no
+     * `committer` e nunca reescreve `COMMITTED`.
+     */
+    private fun runLivePreviewOnce(
+        request: LivePcmPipeline.PreviewRequest,
+        liveSettings: LiveJobSettings,
+        sessionGeneration: Long,
+        tokenReserva: Long,
+        isPreempted: () -> Boolean,
+    ) {
+        val policy = livePreviewPolicy ?: return
+        val stabilizer = livePreviewStabilizer ?: return
+        if (!whisperSession.isCurrent(sessionGeneration)) return
+        val audioMs = request.pcm.size / 32L
+        val contextMs = request.contextSamples.toLong() * 1000L / 16_000L
+        val tStart = SystemClock.elapsedRealtime()
+        liveEvent(
+            "clock_preview_start",
+            sessionGeneration,
+            fields = "\"open_start\":${request.openStartSample}," +
+                "\"audio_ms\":$audioMs,\"context_ms\":$contextMs," +
+                "\"t_start_mono\":$tStart"
+        )
+        // Preempção imediata antes do decode.
+        if (isPreempted()) {
+            liveEvent(
+                "clock_preview_end",
+                sessionGeneration,
+                fields = "\"open_start\":${request.openStartSample}," +
+                    "\"audio_ms\":$audioMs,\"wall_ms\":0,\"preempted\":true," +
+                    "\"text_len\":0,\"ema_preview_ms\":${policy.emaPreviewMsOrNull()?.toLong() ?: -1L}," +
+                    "\"next_interval_ms\":${policy.nextIntervalMs()}"
+            )
+            return
+        }
+        val decodeOrt = try {
+            ortDecoderForPreview()
+        } catch (_: Throwable) {
+            null
+        }
+        val outcome: LiveChunkResult = if (decodeOrt != null) {
+            runLivePreviewOrt(request, sessionGeneration, isPreempted, decodeOrt)
+        } else {
+            transcribeLivePreviewCpp(request, liveSettings, sessionGeneration, tokenReserva, isPreempted)
+        }
+        val wallMs = SystemClock.elapsedRealtime() - tStart
+        val preempted = isPreempted()
+        // Preempção via `isPreempted()` devolve `Cancelled` e NÃO incrementa o
+        // contador de falhas do disjuntor HTP (`zerarFalhasPermitido` recusa
+        // cancelamento — ver `WhisperOrtTranscriptionProducer`).
+        if (preempted) {
+            runCatching { policy.recordPreviewWall(wallMs) }
+            liveEvent(
+                "clock_preview_end",
+                sessionGeneration,
+                fields = "\"open_start\":${request.openStartSample}," +
+                    "\"audio_ms\":$audioMs,\"wall_ms\":$wallMs,\"preempted\":true," +
+                    "\"text_len\":0,\"ema_preview_ms\":${policy.emaPreviewMsOrNull()?.toLong() ?: -1L}," +
+                    "\"next_interval_ms\":${policy.nextIntervalMs()}"
+            )
+            return
+        }
+        val success = outcome as? LiveChunkResult.Success
+        if (success == null) {
+            // R06a/1.2 — registra cada desfecho não preemptado: `Cancelled`
+            // (ex.: sessão velha/stop, neutro: sem avanço, sem falha) vs
+            // `Failed`/`NoSpeech` (avanço anti-spin + falha consecutiva).
+            val nowMs = System.currentTimeMillis()
+            if (outcome is LiveChunkResult.Cancelled) {
+                runCatching { policy.recordPreviewWall(wallMs) }
+                liveEvent(
+                    "clock_preview_end",
+                    sessionGeneration,
+                    fields = "\"open_start\":${request.openStartSample}," +
+                        "\"audio_ms\":$audioMs,\"wall_ms\":$wallMs,\"preempted\":false," +
+                        "\"text_len\":0,\"outcome\":\"cancelled\"," +
+                        "\"preview_failures\":${policy.previewFailureCount()}," +
+                        "\"ema_preview_ms\":${policy.emaPreviewMsOrNull()?.toLong() ?: -1L}," +
+                        "\"next_interval_ms\":${policy.nextIntervalMs()}"
+                )
+            } else {
+                val kind = if (outcome is LiveChunkResult.NoSpeech) "nospeech" else "failed"
+                runCatching {
+                    policy.recordPreviewFailure(wallMs, request.openStartSample, request.snapshotEndSample, nowMs)
+                }
+                liveEvent(
+                    "clock_preview_end",
+                    sessionGeneration,
+                    fields = "\"open_start\":${request.openStartSample}," +
+                        "\"audio_ms\":$audioMs,\"wall_ms\":$wallMs,\"preempted\":false," +
+                        "\"text_len\":0,\"outcome\":\"$kind\"," +
+                        "\"preview_failures\":${policy.previewFailureCount()}," +
+                        "\"ema_preview_ms\":${policy.emaPreviewMsOrNull()?.toLong() ?: -1L}," +
+                        "\"next_interval_ms\":${policy.nextIntervalMs()}"
+                )
+            }
+            return
+        }
+        val raw = success.text.trim()
+        if (raw.isEmpty()) {
+            // R06a/1.2 — sucesso com texto vazio = sem texto útil (anti-spin).
+            runCatching {
+                policy.recordPreviewFailure(
+                    wallMs, request.openStartSample, request.snapshotEndSample, System.currentTimeMillis()
+                )
+            }
+            liveEvent(
+                "clock_preview_end",
+                sessionGeneration,
+                fields = "\"open_start\":${request.openStartSample}," +
+                    "\"audio_ms\":$audioMs,\"wall_ms\":$wallMs,\"preempted\":false," +
+                    "\"text_len\":0,\"outcome\":\"empty\"," +
+                    "\"preview_failures\":${policy.previewFailureCount()}," +
+                    "\"ema_preview_ms\":${policy.emaPreviewMsOrNull()?.toLong() ?: -1L}," +
+                    "\"next_interval_ms\":${policy.nextIntervalMs()}"
+            )
+            return
+        }
+        val committer = liveTextCommitter ?: return
+        if (!whisperSession.isCurrent(sessionGeneration)) return
+        val official = committer.displayText()
+        val stabilized = stabilizer.stabilize(
+            rawText = raw,
+            segments = success.segments,
+            contextMs = contextMs,
+            officialDisplayText = official,
+            openStartSample = request.openStartSample,
+        )
+        runCatching {
+            policy.recordPreview(wallMs, request.openStartSample, request.snapshotEndSample, System.currentTimeMillis())
+        }
+        liveEvent(
+            "clock_preview_end",
+            sessionGeneration,
+            fields = "\"open_start\":${request.openStartSample}," +
+                "\"audio_ms\":$audioMs,\"wall_ms\":$wallMs,\"preempted\":false," +
+                "\"text_len\":${stabilized.length},\"outcome\":\"ok\"," +
+                "\"preview_failures\":${policy.previewFailureCount()}," +
+                "\"ema_preview_ms\":${policy.emaPreviewMsOrNull()?.toLong() ?: -1L}," +
+                "\"next_interval_ms\":${policy.nextIntervalMs()}"
+        )
+        if (stabilized.isEmpty()) return
+        val gen = sessionGeneration
+        val openStart = request.openStartSample
+        val tail = stabilized
+        runOnUiThread {
+            if (!isDestroyed && whisperSession.isCurrent(gen)) {
+                publishLivePreviewNow(gen, openStart, tail)
+            }
+        }
+    }
+
+    /** R03/Frente C — decode ORT já preparado para a prévia (sem recarregar, sem trocar hardware). */
+    private fun ortDecoderForPreview(): ((ByteArray, () -> Boolean) -> LiveChunkResult)? {
+        return liveOrtDecodeForPreview
+    }
+
+    /**
+     * R03/Frente C — execução da prévia no `Onnx RT`.
+     * Invoca o mesmo `decode` já preparado, com `isCancelled = { isPreempted() ||
+     * deveCancelarChunkOrt(...) }`. O `onPartialText` intra-decode fica
+     * suprimido via [livePreviewRunning] (foco no resultado ao fim da janela
+     * curta, com preempção instantânea por token se um chunk definitivo chegar).
+     */
+    private fun runLivePreviewOrt(
+        request: LivePcmPipeline.PreviewRequest,
+        sessionGeneration: Long,
+        isPreempted: () -> Boolean,
+        decode: (ByteArray, () -> Boolean) -> LiveChunkResult,
+    ): LiveChunkResult {
+        livePreviewRunning = true
+        return try {
+            if (isPreempted()) return LiveChunkResult.Cancelled("prévia ORT preemptada antes do decode")
+            val cancelled = {
+                isPreempted() || WhisperOrtLiveSegments.deveCancelarChunkOrt(
+                    liveMicActive = liveMicActive,
+                    liveStopDoUsuario = liveStopDoUsuario,
+                    liveStopFoiCancelamento = liveStopFoiCancelamento,
+                    sessaoAtual = whisperSession.isCurrent(sessionGeneration),
+                )
+            }
+            runCatching { decode(request.pcm, cancelled) }
+                .getOrElse { LiveChunkResult.Failed(it.message ?: "Erro na prévia Onnx RT") }
+        } finally {
+            livePreviewRunning = false
+        }
+    }
+
+    /**
+     * R03/Frente C — helper dedicado da prévia no `Whisper.cpp`.
+     * Deriva cópia de `liveSettings` com `beamSize = 1`, `bestOf = 1`,
+     * `wordTimestamps = false` (os definitivos seguem intactos). NUNCA chama
+     * `cancelTranscriptionOwned` (evita corrida de consumo de cancel no chunk
+     * definitivo seguinte). Verifica `isPreempted()` antes do JNI e logo após;
+     * se preemptada, descarta sem publicar. Limpa o WAV temporário no `finally`.
+     */
+    private fun transcribeLivePreviewCpp(
+        request: LivePcmPipeline.PreviewRequest,
+        liveSettings: LiveJobSettings,
+        sessionGeneration: Long,
+        tokenReserva: Long,
+        isPreempted: () -> Boolean,
+    ): LiveChunkResult {
+        if (isPreempted()) return LiveChunkResult.Cancelled("prévia CPP preemptada antes do decode")
+        if (!whisperSession.isCurrent(sessionGeneration)) {
+            return LiveChunkResult.Cancelled("prévia CPP com sessão velha")
+        }
+        val previewWav = File(cacheDir, "live_preview_${System.currentTimeMillis()}_${request.openStartSample}.wav")
+        return try {
+            writeWavFile(previewWav, request.pcm, 16000)
+            if (isPreempted()) return LiveChunkResult.Cancelled("prévia CPP preemptada antes do JNI")
+            val segments = ArrayList<LiveSegmentTime>()
+            val callback = object : WhisperNative.Callback {
+                override fun onSegment(text: String, startMs: Long, endMs: Long) {
+                    val t = text.trim()
+                    if (t.isEmpty() || startMs < 0 || endMs < startMs) return
+                    segments.add(LiveSegmentTime(t, startMs, endMs))
+                }
+
+                override fun onProgress(progress: Int) {}
+
+                override fun onNativeLog(line: String) {}
+            }
+            val previewSettings = liveSettings.copy(
+                beamSize = 1,
+                bestOf = 1,
+                wordTimestamps = false,
+            )
+            val (rawText, rawStatus) = synchronized(modelLoadLock) {
+                runCatching { WhisperJobService.markWorkerStarted(this@WhisperActivity, tokenReserva) }
+                whisperSession.transcribeAndStatus(
+                    sessionGeneration,
+                    previewWav.absolutePath,
+                    previewSettings.language,
+                    previewSettings.beamSize,
+                    previewSettings.bestOf,
+                    previewSettings.wordTimestamps,
+                    previewSettings.vadFilter,
+                    previewSettings.vadModelPath,
+                    callback,
+                    // R06b — audio_ctx PROPORCIONAL à janela desta prévia
+                    // (2–8 s): o pedido sai com `win=window;win_samples=<n>` e o
+                    // nativo deriva o contexto das amostras. Lib sem
+                    // `transcribeOwnedReq` cai no default sem falhar
+                    // (`LiveAudioCtxWindow.semJanela`).
+                    // R06c — ESTE é o ÚNICO sítio com `WinMode.WINDOW`: a prévia
+                    // é DESCARTÁVEL (nunca entra no `LiveTextCommitter`), então um
+                    // loop de repetição aqui some no próximo recorte e não
+                    // contamina o texto final. O chunk definitivo fica no default
+                    // seguro (`audio_ctx = 0`) — ver `transcribeLiveChunk`.
+                    audioCtxWindowSamples = LiveAudioCtxWindow.amostrasParaPedido(
+                        request.pcm.size,
+                        !WhisperLabSeams.audioCtxWindowOff()
+                    )
+                )
+            }
+            if (isPreempted()) return LiveChunkResult.Cancelled("prévia CPP preemptada após o JNI")
+            when (val parsed = WhisperResultParser.parse(rawText, rawStatus)) {
+                is WhisperTranscriptResult.Success ->
+                    if (parsed.text.isBlank()) LiveChunkResult.NoSpeech("prévia vazia com status ok")
+                    else LiveChunkResult.Success(parsed.text, segments)
+                WhisperTranscriptResult.NoSpeech -> LiveChunkResult.NoSpeech("no_speech da prévia")
+                is WhisperTranscriptResult.Cancelled -> LiveChunkResult.Cancelled(parsed.message)
+                is WhisperTranscriptResult.Error -> LiveChunkResult.Failed(parsed.message)
+            }
+        } catch (e: Throwable) {
+            Log.w(TAG, "Failed to transcribe live preview ${request.openStartSample}", e)
+            LiveChunkResult.Failed("excecao na prévia: ${e.message ?: e.javaClass.simpleName}")
+        } finally {
+            try {
+                previewWav.delete()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    /**
      * R8/B — PASSE de reparo restrito do committer: pega regiões retidas com
      * áudio preservado e re-decodifica SÓ o PCM recortado da região (nunca o
      * histórico inteiro), no máximo [LIVE_REPAIR_MAX_PER_WINDOW] por janela e
@@ -6344,6 +8368,7 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         liveSettings: LiveJobSettings,
         sessionGeneration: Long,
         tokenReserva: Long,
+        ortDecode: ((ByteArray, () -> Boolean) -> LiveChunkResult)? = null,
     ) {
         var passes = 0
         while (passes < LIVE_REPAIR_MAX_PER_WINDOW) {
@@ -6358,7 +8383,10 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
                 break
             }
             val t0 = SystemClock.elapsedRealtime()
-            val outcome = transcribeLiveRepairPcm(req, liveSettings, sessionGeneration, tokenReserva)
+            val outcome = if (ortDecode == null) transcribeLiveRepairPcm(req, liveSettings, sessionGeneration, tokenReserva)
+            else runCatching {
+                ortDecode(req.pcm) { liveStopFoiCancelamento || !whisperSession.isCurrent(sessionGeneration) }
+            }.getOrElse { LiveChunkResult.Failed(it.message ?: "Erro no reparo Onnx RT") }
             val wallMs = SystemClock.elapsedRealtime() - t0
             val ok = when (outcome) {
                 is LiveChunkResult.Success -> committer.completeRepair(req.regionId, outcome.text, outcome.segments)
@@ -6493,32 +8521,21 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         private const val DEFAULT_LIVE_HOP_MS = 4_000L
         private const val DEFAULT_LIVE_CONTEXT_MS = 4_000L
 
-        /** R7/E3 — ESTRATÉGIA DEFAULT do caminho ao vivo no APK NORMAL.
+        /** R03/Frente A — ESTRATÉGIA DEFAULT do caminho ao vivo no APK NORMAL.
          *
-         * ANTES (herdado da R6/D2, NÃO aprovado na fase E): bloco fixo de 4 s
-         * com contexto de 4 s (WER medido 46,5% em d01 com perda de 18 palavras
-         * por deleção; RTF decode 2,05).
-         * DEPOIS (vencedor medido na fase E, 3 estratégias × d01/n06/n07novo):
-         * VAD segmentando intervalos de fala — melhor WER nas três entradas
-         * (média 7,4% vs 17,6% do controle 2 s e 21,7% do 4+4), zero perda de
-         * texto, e o MENOR custo de decode (RTF 0,95–1,33 contra 3,33–3,48 do
-         * 2 s e 2,05–2,14 do 4+4). Nenhum outro default (modelo/backend/FA/VAD
-         * do modelo) muda por causa disto. */
-        private val DEFAULT_LIVE_STRATEGY: LiveStrategy = LiveStrategy.VadSegment(
-            contextMs = 2_000,
-            padMs = 300,
-            silenceCutMs = 3_000,
-            maxSegmentMs = 15_000,
-            // R9/D3 (candidata C1 — promovida do LAB ao PRODUTO): a 1ª janela é
-            // CURTA/adaptativa (teto 2 s de fala, corte de silêncio 600 ms) para
-            // entregar o 1º texto cedo; da 2ª em diante valem as janelas longas
-            // (15 s/3 s) — NÃO se reduz o teto geral a 4 s (isso reintroduz o
-            // atraso sustentado e a fragmentação medidos na R8). Medido na R8-D
-            // (mesmos fixtures base): 1ª parcial ~8,1–8,9 s vs ~17,2–19,5 s do
-            // cap (>2× mais cedo), WER igual/sub-1 pp, RTF 1,02–1,16.
-            firstSegmentMs = 2_000,
-            firstSilenceCutMs = 600,
-        )
+         * `B0` (baseline até a R01): 15 s / 3 s nas janelas 2+ (ver
+         * [LiveStrategyProfiles.B0]). `C1` (alternativa simples da R02):
+         * 8 s / 1 s nas janelas 2+ (ver [LiveStrategyProfiles.C1]).
+         * `C2` (padrão desde a R03): 9 s / 1 s nas janelas 2+, com prévia
+         * revisável adaptativa (ver [LiveStrategyProfiles.C2] e
+         * [LivePreviewPolicy]). `C2_700` é a célula de sensibilidade
+         * (silêncio 700 ms). A 1ª janela é CURTA/adaptativa em todos (teto
+         * 2 s de fala, corte 600 ms) para entregar o 1º texto cedo. O
+         * laboratório seleciona `B0` vs `C1` vs `C2` vs `C2_700` por nome via
+         * `WhisperLabSeams.liveStrategySpec()` (extras
+         * `strategy=b0|c1|c2|c2_700`) sem recompilar; o APK normal usa sempre
+         * [LiveStrategyProfiles.C2]. */
+        private val DEFAULT_LIVE_STRATEGY: LiveStrategy = LiveStrategyProfiles.C2
         private const val REQUEST_PICK_MEDIA = 6101
 
         /** Seletor do botao ORT (rota opt-in arquivo/CPU). */
@@ -6532,7 +8549,12 @@ class WhisperActivity : AppCompatActivity(), JobCancelBridge.UiSink {
         private const val REQUEST_POST_NOTIFICATIONS_PERMISSION = 6107
         private const val SIG_OUTPUT_FOLDER = "SIG"
         private const val WHISPER_OUTPUT_FOLDER = "Whisper"
-        private const val GLOBAL_LOG_NAME = "whisper_log.txt"
+        /** O1-R2 (DEF-WCPP-008) — chaves da sessão de saída no saved state. */
+        private const val EXTRA_SAIDA_DIR = "o1r2_saida_dir"
+        private const val EXTRA_SAIDA_JOB = "o1r2_saida_job"
+        private const val EXTRA_SAIDA_GEN = "o1r2_saida_gen"
+        private const val EXTRA_SAIDA_ORIGEM = "o1r2_saida_origem"
+        private const val EXTRA_SAIDA_TEXTO = "o1r2_saida_texto"
         /** Primario: espelho no R2 (mesma pasta dos modelos do Whisper).
          *  Alternativa: HuggingFace (origem) — usada se o R2 falhar. */
         /** Tamanho real do VAD publicado (HEAD no HuggingFace, 25/09/2026). */

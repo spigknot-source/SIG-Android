@@ -134,6 +134,23 @@ object DownloadPlanDialog {
         val plano: DownloadSizeFormat.Plano,
     ) {
         /**
+         * R133/T02 (B5) — a operação passou do PONTO DE COMMIT: o diálogo para de
+         * oferecer cancelamento.
+         *
+         * Desabilita o botão negativo (com novo rótulo) e torna o diálogo não
+         * cancelável, para que Voltar/tocar fora também não sinalizem cancelamento
+         * que já não existe. Chamado quando o instalador entra em `PROMOVENDO`.
+         */
+        fun naoCancelaMais(rotulo: String = "Fechar") {
+            val janela = dialog ?: return
+            janela.setCancelable(false)
+            val botao = janela.getButton(AlertDialog.BUTTON_NEGATIVE)
+            if (botao != null) {
+                botao.text = rotulo
+                botao.isEnabled = false
+            }
+        }
+        /**
          * Redesenha a linha de progresso e marca na lista o que já baixou.
          *
          * @param percentual 0..100, ou -1 quando o total é desconhecido

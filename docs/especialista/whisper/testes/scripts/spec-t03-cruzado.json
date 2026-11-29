@@ -1,0 +1,26 @@
+[
+  {
+    "run_id": "s08",
+    "cenario": "S08",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "stopMs": 12000,
+      "fixtureA": "F-PAR-A.wav",
+      "pcm": "c1_75s.pcm"
+    }
+  },
+  {
+    "run_id": "s09",
+    "cenario": "S09",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "stopMs": 10000,
+      "pcmBranco": "F-PAR-B.pcm",
+      "pcm": "c1_75s.pcm"
+    }
+  }
+]

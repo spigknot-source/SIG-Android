@@ -1,0 +1,192 @@
+{
+  "schema": "sig-whisper-npu-auditoria-independente/v1",
+  "rodada": "R134",
+  "data_auditoria": "2026-11-23T08:19:00-03:00",
+  "worktree_auditada": "D:\\tmp\\r134\\wt",
+  "evidencia_auditada": "D:\\tmp\\r134\\wt\\docs\\especialista\\whisper\\npu\\evidencias\\evidencias-rodada134-2026-11-23",
+  "veredito_revisor": "ACEITA_COM_RESSALVAS_DE_GOVERNANCA",
+  "aceite_tecnico_sm8550_fechado": true,
+  "pronta_para_decisao_de_integracao_e_release": true,
+  "condicao_antes_de_release": "Executar gate completo (:app:testDebugUnitTest :app:lintDebug :app:assembleDebug + validate-agent-harness.ps1) sobre o commit final com o seam limiteHtp no small (2180ddf) e entregar copia plana do relatorio em docs/especialista/whisper/npu/relatorios/.",
+  "git": {
+    "branch": "npu/r134-fecho-aceite-sm8550",
+    "base_esperada": "bbd97febc4ed8620e3b7f654421b7fd37f5a44af",
+    "ancestralidade_cd6fc00_a9b1877_bbd97fe_HEAD": true,
+    "commit_t02": "a077e5566bbd2d29d886fc7f5686b7f1a7344feb",
+    "head": "2180ddff6e0cef3a5d4c56282f784ee28b4d68ba",
+    "arvore_limpa_head": true,
+    "arquivos_producao_a077e55": [
+      "app/src/main/java/br/gov/sp/pcsp/launcher/WhisperNpuSnapshot.kt",
+      "app/src/main/java/br/gov/sp/pcsp/launcher/WhisperOrtHtpRota.kt",
+      "app/src/main/java/br/gov/sp/pcsp/launcher/WhisperOrtRoute.kt"
+    ],
+    "arquivos_producao_2180ddf": [
+      "app/src/main/java/br/gov/sp/pcsp/launcher/WhisperOrtHtpRota.kt",
+      "app/src/main/java/br/gov/sp/pcsp/launcher/WhisperOrtHtpSmallBackend.kt"
+    ]
+  },
+  "manifesto_e_selo": {
+    "manifesto": "T05/MANIFESTO-SHA256.txt",
+    "selo": "T05/SELO-R134.json",
+    "ok": 143,
+    "failed": 0,
+    "missing": 0,
+    "unlisted": [
+      "T05/MANIFESTO-SHA256.txt"
+    ],
+    "ciclo_de_hash": false,
+    "relatorio_md_eq_txt": true,
+    "relatorio_sha256": "33c95238fefcb2a21405385eaf037215448ae8889e901f40cfe668160c534ddb",
+    "desvio_layout": [
+      "SELO-R134.json e MANIFESTO-SHA256.txt gravados em T05/ em vez da raiz de evidencias/evidencias-rodada134-2026-11-23/",
+      "Relatorio gravado em T05/comum/RELATORIO-R134.{md,txt} sem copia plana em docs/especialista/whisper/npu/relatorios/"
+    ]
+  },
+  "orcamento_reconciliado": {
+    "ledger": "T05/EVENTOS-R134.jsonl",
+    "eventos_total": 216,
+    "reservas": 84,
+    "fins": 84,
+    "reservas_orfas": 0,
+    "recusas_mecanicas": {
+      "gradle": 8,
+      "sessao": 5,
+      "apk": 3,
+      "total": 16
+    },
+    "consumo": {
+      "gradle": { "base": 8, "reserva": 29, "total": 37 },
+      "apk": { "base": 4, "reserva": 18, "total": 22 },
+      "sessao": { "base": 10, "reserva": 15, "total": 25 }
+    },
+    "autorizacoes": {
+      "total": 32,
+      "arquivos": {
+        "T05/AUTORIZACAO-2026-11-23-gradle2.txt": 1,
+        "T05/AUTORIZACAO-PRE-ORCAMENTO-R134.txt": 31
+      }
+    },
+    "janela": {
+      "inicio_local": "2026-11-23T03:49:05-03:00",
+      "fim_local": "2026-11-23T07:40:08-03:00",
+      "dentro_de_6h": true
+    }
+  },
+  "baselines_produto_82": {
+    "total_capturadas": 10,
+    "todas_validas": true,
+    "apk_sha256": "03b613b07ffdc1f1468ce75aefcb234fc49cdc6a7ab715250c7dab6aafee9d2b",
+    "versionName": "1.519",
+    "whisper_xml_execout_sha256": "0511056c5f57141a50dffe5347afd5a9280cb8c37b66f3d095141e19e3493edc",
+    "primeira": "2026-11-23T03:42:49-0300",
+    "ultima": "2026-11-23T07:39:27-0300",
+    "lacuna": "Nao ha baseline capturada apos a ultima sessao (T04/cancelamento as 07:42:10); a 9a baseline foi apos o ultimo install (07:39:27)."
+  },
+  "t02_b1": {
+    "vermelho_xml": "T02/VERMELHO-R134-B1.xml",
+    "vermelho_resumo": "4 tests, 2 failures, 0 errors (2026-11-23T06:51:56Z)",
+    "verde_xml": "T02/VERDE-R134-B1.xml",
+    "verde_resumo": "4 tests, 0 failures, 0 errors (2026-11-23T06:56:13Z)",
+    "gate_a077e55": "R134-T02-gate2 rc=0 (663.36s) + R134-T02-commit-pelo-hook rc=0",
+    "snapshot_recusado_no_pja110": 0,
+    "ressalva_2180ddf": "2180ddf adicionou limiteHtp: Int? = null no small; PINOS-APK-R134.json aponta commit a077e55 com arvore_limpa=true mas o APK 40dad25f ja inclui a mudanca de 2180ddf, e T02-gate-final.log rodou apenas :app:testDebugUnitTest (sem lintDebug/assembleDebug nem -EvidencePath do hook)."
+  },
+  "celulas_vencedoras_pja110": {
+    "T03/S1-tentativa3": {
+      "parecer": "APTO",
+      "token": "r134-sessao-036-eb3d5279",
+      "pid": 17117,
+      "pid_match_logcat": true,
+      "apk_sha256": "99297ae33a85df0b",
+      "progresso_medido": "Baixando: 17% (20,5 MB de 117,3 MB)",
+      "cancelar_promovido": false,
+      "rota": "htp-float",
+      "snapshot_ok": 1,
+      "backup_restaurado": true
+    },
+    "T03/S2": {
+      "parecer": "APTO",
+      "token": "r134-sessao-037-686e5893",
+      "pid": 19039,
+      "pid_match_logcat": true,
+      "apk_sha256": "99297ae33a85df0b",
+      "download_ms": 147759,
+      "bytes": 339506600,
+      "derivados_prontos": true,
+      "rota": "htp-w8a16",
+      "snapshot_ok": 1
+    },
+    "T03/S3-tentativa4": {
+      "parecer": "APTO",
+      "token": "r134-sessao-048-731b5396",
+      "pid": 30604,
+      "pid_match_logcat": true,
+      "apk_sha256": "99297ae33a85df0b",
+      "reinstalacao_hashes_iguais": true,
+      "revertido": true,
+      "revertido_falhou_b5_b6": true
+    },
+    "T04/turbo-v3-tentativa3": {
+      "parecer": "APTO",
+      "token": "r134-sessao-058-347c670c",
+      "pid": 10686,
+      "pid_match_logcat": true,
+      "apk_sha256": "99297ae33a85df0b",
+      "conferencia_rapida": "ok legado=false ms=2 versao=3 arquivos=6",
+      "bracos": {
+        "sem_preferencia": "htp-ponta-a-ponta (NPU W8A16, snapshot=ok)",
+        "HYBRID": "htp-cpu (NPU->CPU, decoders_cpu_threads=4, snapshot=ok)",
+        "CPU": "cpu",
+        "oferta_USAR_TURBO_INSTALADO_ui": "htp-ponta-a-ponta (NPU W8A16, snapshot=ok)"
+      },
+      "pcm_sha256": "5c99c3ebc0de0b2561ff61e996f1051534f25fb8d337d6dc6f8d4d574d6d7b6f"
+    },
+    "T04/turbo-v3-frio": {
+      "parecer": "APTO",
+      "token": "r134-sessao-059-63ddee1c",
+      "pid": 12901,
+      "pid_match_logcat": true,
+      "apk_sha256": "99297ae33a85df0b",
+      "conferencia_rapida": "ok legado=false ms=3 versao=3 arquivos=6",
+      "primeiro_job": "htp-ponta-a-ponta (NPU W8A16, snapshot=ok)"
+    },
+    "T04/turbo-v2-tentativa8": {
+      "parecer": "APTO",
+      "token": "r134-sessao-074-d8a04344",
+      "pid": 31198,
+      "pid_match_logcat": true,
+      "apk_sha256": "99297ae33a85df0b",
+      "pacote_v2_sha": "ec25399a3c4ea2911b5142399cee792dc3e6cb5a86a6c1140930b8983bda5a2c",
+      "v2_sem_preferencia": "htp-cpu (NPU->CPU, decoders_cpu_threads=4, snapshot=ok)",
+      "v2_HYBRID": "htp-cpu (NPU->CPU, cache hit)",
+      "regra_82_preservada": true
+    },
+    "T04/capacidade-tentativa3": {
+      "parecer": "APTO",
+      "token": "r134-sessao-083-dcb5465f",
+      "pid": 7175,
+      "pid_match_logcat": true,
+      "apk_sha256": "40dad25fc90e23a6",
+      "clipe": "ptbr-test_1782.wav (20.94s, dbebd378...)",
+      "posicoes_198_199_200": "198 valida (196 passos), 199 limite:199, 200 controle ok",
+      "replay_automatico": true,
+      "replay_motivo": "limite:12:",
+      "texto_igual_referencia_cpu": true,
+      "texto_sha256": "25c1456ffe1348594dfb0ee2da795692616b9e65b01573c95495185c23d27464",
+      "falhas_modelo_antes_depois": [0, 0]
+    },
+    "T04/cancelamento": {
+      "parecer": "APTO",
+      "token": "r134-sessao-084-fc0bd360",
+      "pid": 7915,
+      "pid_match_logcat": true,
+      "apk_sha256": "40dad25fc90e23a6",
+      "em_voo": "CANCELLED",
+      "antes_do_replay": "CANCELLED",
+      "atrasado_recusado": true,
+      "replay_depois_igual_referencia": true,
+      "falhas_modelo_antes_depois": [0, 0],
+      "falhas_runtime_antes_depois": [1, 1]
+    }
+  }
+}

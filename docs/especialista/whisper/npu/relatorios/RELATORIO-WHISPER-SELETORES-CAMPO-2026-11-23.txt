@@ -1,0 +1,10 @@
+Whisper — teste dos seletores de campo (2026-11-23)
+Alvo: PJA110/SM8550 via USB 1164a04, APK debug instalado no turno anterior (SHA-256 19ae7c1a806eb5750e43391e23353601762bda0e8599937c4004c2b7e48a0c7c).
+
+UI real (ADB, taps e leitura do rótulo): Onnx RT ↔ Whisper.cpp; CPU/OpenCL/Vulkan no CPP; CPU, NPU no base e NPU→CPU no Turbo em ORT; seleção tiny/base/small/v3Turbo; 4→8→4 threads; pt→en→pt; WebRTC nível 3; Flash Attention e Word timestamps falso→verdadeiro (voltaram a falso); Beam 5→6. NPU no tiny em processo frio foi provada pelo teste instrumentado do turno anterior. Isso valida a interface, não prova o hardware efetivo de cada transcrição. Não executei a matriz de inferência nem o best-of nesta bateria.
+
+Achados verificados no código: ORT fixa português no prompt, apesar de UI aceitar outros idiomas; seleção de arquivo/pasta zera o modelo e ORT resolve nulo para Turbo; seleção visual do modelo exige GGML mesmo quando ORT usa outro pacote; microfones usam CPP mesmo se o seletor disser ORT (ao vivo usa VAD próprio); fallback “Usar whisper.cpp” recarrega mídia e pode apagar seleção de modelo e perder itens do lote. Threads controla CPU/decoders CPU, não a HTP pura. Backends CPP são mantidos na instância, não persistidos como a preferência de hardware ORT.
+
+Latência: log Android de 13:05:12.468 (START da WhisperActivity) a 13:05:13.654 (HAS_DRAWN) = 1.186 ms, uma amostra de abertura da ferramenta, não da troca de motor. Antes do primeiro quadro, a UI lê histórico/log e passa por reentrega que enumera terminais, lê conteúdo e confere ACK/hash. No aparelho, files/ort-route/terminais tinha 4.791 entradas e 25.504 KiB em disco; custo por trecho ainda não medido. O clique no menu Motor só grava preferência, atualiza estado e muda o layout dos controles, com checagem de metadados GGML; não carrega modelo/JNI. Não obtive medida isolada de clique a frame nessa troca.
+
+Estado final observado: Tailscale retomou o foco repetidamente; restauração pela interface não concluiu. Permaneceram temporariamente CPP, WebRTC 3 e Beam 6. ORT CPU e 4 threads continuam gravados. Sem alteração de código, release ou reexportação de histórico/áudio.

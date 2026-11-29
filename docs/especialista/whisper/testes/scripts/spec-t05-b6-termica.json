@@ -1,0 +1,29 @@
+{
+  "bloco": "B6 - corrida termica sustentada 300 s (processo mantido): T5-TERM-1 small Vulkan + T5-TERM-2 base CPU, com resfriamento ate 33C entre elas. Amostra a cada 20 s no runner + serie do host via dumpsys.",
+  "celulas": [
+    {
+      "cena": "TERMICA",
+      "extras": {
+        "backend": 1,
+        "duracaoS": 300,
+        "modelo": "small",
+        "pcm": "F-CURTO.wav"
+      },
+      "reps": 1,
+      "run_id": "t5-term-1-small-vk",
+      "timeout_ms": 1500000
+    },
+    {
+      "cena": "TERMICA",
+      "extras": {
+        "backend": 0,
+        "duracaoS": 300,
+        "modelo": "base",
+        "pcm": "F-CURTO.wav"
+      },
+      "reps": 1,
+      "run_id": "t5-term-2-base-cpu",
+      "timeout_ms": 1500000
+    }
+  ]
+}

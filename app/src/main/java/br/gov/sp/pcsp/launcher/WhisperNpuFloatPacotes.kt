@@ -1,0 +1,253 @@
+package br.gov.sp.pcsp.launcher
+
+import android.content.Context
+import androidx.annotation.VisibleForTesting
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * R130/T03 — pacote NPU **por modelo** instalado no produto (`tiny`, `base` e
+ * `small`), lido do layout do instalador.
+ *
+ * Até a R129 este objeto só conhecia a família FP16 (`whisper-npu-float`). O
+ * `small` é W8A16 e precisa do mesmo serviço — estado verificado por modelo,
+ * antes de qualquer rota —, então o layout passa a ter uma raiz por tipo de
+ * pacote (`whisper-npu-float` para FP16, `whisper-npu-w8a16` para W8A16), sem
+ * tocar no pacote já instalado dos menores:
+ *
+ *     <no_backup>/whisper-npu-float/<modelo>/<versão>/
+ *     <no_backup>/whisper-npu-w8a16/<modelo>/<versão>/
+ *
+ * O `turbo` **não** entra aqui: ele continua no gerenciador próprio
+ * (`WhisperOrtNpuPacote`, layout `whisper-npu/<versão>`), com v2/v3 pinados.
+ *
+ * `estado` responde `Pronto` só com manifesto do contrato + bytes e SHA-256
+ * conferidos. O SHA dos ~117/340 MB é pago **uma vez por processo**; a checagem
+ * de bytes continua sempre. Nada aqui baixa, extrai ou apaga: só lê.
+ */
+object WhisperNpuFloatPacotes {
+
+    private const val ROOT_FLOAT = "whisper-npu-float"
+    private const val ROOT_QUANT = "whisper-npu-w8a16"
+
+    /** Situação do pacote de um modelo. */
+    sealed class Estado {
+        /**
+         * Manifesto e conteúdo conferidos: o backend do tipo pode abrir.
+         *
+         * [float] vale para a família FP16 e [quant] para o W8A16 do `small` —
+         * nunca os dois, e nunca nenhum: `Pronto` sem descritor de pacote seria
+         * uma rota aberta sem contrato.
+         */
+        data class Pronto(
+            val dir: File,
+            val versao: String,
+            val float: PacoteFloat? = null,
+            val quant: PacoteQuant? = null,
+            /** R133/T02 (B2) — SHA-256 medido de cada derivado `-i16` (W8A16). */
+            val shaDerivados: Map<String, String> = emptyMap(),
+        ) : Estado() {
+            /** Descritor FP16 (erro se o pacote for W8A16). */
+            val pacote: PacoteFloat
+                get() = requireNotNull(float) { "pacote quantizado nao tem PacoteFloat" }
+
+            /** Descritor W8A16 (erro se o pacote for FP16). */
+            val quantizado: PacoteQuant
+                get() = requireNotNull(quant) { "pacote float nao tem PacoteQuant" }
+
+            val melBins: Int get() = float?.melBins ?: quantizado.melBins
+
+            val tipo: WhisperNpuModelos.TipoPacote
+                get() = if (float != null) WhisperNpuModelos.TipoPacote.FLOAT_FP16
+                else WhisperNpuModelos.TipoPacote.W8A16
+        }
+
+        /** Modelo sem pacote instalado. */
+        data class Ausente(val motivo: String) : Estado()
+
+        /** Pacote presente, mas não é o do contrato (manifesto/SHA/bytes). */
+        data class Invalido(val motivo: String) : Estado()
+    }
+
+    /** Raiz dos pacotes por TIPO (FP16 x W8A16). */
+    fun raiz(context: Context, tipo: WhisperNpuModelos.TipoPacote): File =
+        File(context.noBackupFilesDir, if (tipo == WhisperNpuModelos.TipoPacote.FLOAT_FP16) ROOT_FLOAT else ROOT_QUANT)
+
+    /** Raiz FP16 (compatibilidade com a R129). */
+    fun raiz(context: Context): File = raiz(context, WhisperNpuModelos.TipoPacote.FLOAT_FP16)
+
+    /** Resultado do último [estado] por modelo, para não rehashar a cada job. */
+    private val verificados = ConcurrentHashMap<String, Estado>()
+
+    /** Limpa o memo do processo (teste/instrumentação). */
+    @VisibleForTesting
+    internal fun reiniciarParaTeste() = verificados.clear()
+
+    /** Esquece a verificação de um modelo (depois de instalar/reinstalar). */
+    internal fun esquecer(modelo: String) {
+        verificados.remove(modelo)
+    }
+
+    /**
+     * Contrato float do modelo, ou `null` quando o modelo não é da família FP16
+     * (o turbo e o small usam o pacote W8A16).
+     */
+    fun contratoFloat(modelo: String?): WhisperNpuModelos.Contrato? =
+        WhisperNpuModelos.contratoDe(modelo)
+            ?.takeIf { it.tipo == WhisperNpuModelos.TipoPacote.FLOAT_FP16 }
+
+    /**
+     * Contrato de pacote **instalável por modelo** nesta build: `tiny`, `base` e
+     * `small`. O `turbo` fica de fora de propósito — ele tem gerenciador próprio
+     * e o pacote dele não é reempacotado nesta rodada.
+     */
+    fun contratoComPacote(modelo: String?): WhisperNpuModelos.Contrato? =
+        WhisperNpuModelos.contratoDe(modelo)?.takeIf { it.id != WhisperNpuModelos.TURBO.id }
+
+    /** Diretório do pacote do modelo para a versão corrente do contrato. */
+    fun dirDoModelo(context: Context, modelo: String): File? {
+        val contrato = contratoComPacote(modelo) ?: return null
+        return File(WhisperNpuInstalador.dirDoPacote(raiz(context, contrato.tipo).absolutePath, contrato.id, contrato.versao))
+    }
+
+    /**
+     * Estado do pacote do modelo. [hash] é injetável para o teste provar a
+     * recusa por SHA sem arquivos grandes.
+     */
+    fun estado(
+        context: Context,
+        modelo: String?,
+        hash: (File) -> String = { sha256(it) },
+    ): Estado {
+        val contrato = contratoComPacote(modelo) ?: return Estado.Ausente("modelo sem pacote por modelo: $modelo")
+        verificados[contrato.id]?.let { return it }
+        val estado = estadoEm(dirDoModelo(context, contrato.id), contrato, hash)
+        verificados[contrato.id] = estado
+        return estado
+    }
+
+    /**
+     * R133/T02 (B2) — estado a partir do DIRETÓRIO, sem Android (seam de teste).
+     *
+     * Defeito apontado pela revisão: `estado` aceitava o diretório com manifesto,
+     * bytes e SHA dos itens, mas **não** exigia o marcador `.installed` (quem
+     * promoveu foi o staging?) nem o SHA dos derivados `-i16` do `small` (o HTP
+     * abre o DERIVADO, não o original). Resultado: um derivado alterado com o
+     * mesmo tamanho e um diretório sem marcador respondiam `Pronto`.
+     *
+     * Agora, para responder `Pronto`: manifesto do contrato e sua versão, bytes e
+     * SHA-256 de cada item, marcador `.installed` com `verificado=<versão>` do
+     * manifesto e — no W8A16 — marcador `.i16.json` e SHA-256 de cada derivado.
+     */
+    internal fun estadoEm(
+        dir: File?,
+        contrato: WhisperNpuModelos.Contrato,
+        hash: (File) -> String = { sha256(it) },
+    ): Estado {
+        if (dir == null || !dir.isDirectory) return Estado.Ausente("sem diretorio em $dir")
+        val textoManifesto = runCatching {
+            File(dir, WhisperNpuInstalador.NOME_MANIFESTO).readText()
+        }.getOrElse { return Estado.Invalido("manifesto: ${it.message}") }
+        val manifesto = runCatching { WhisperNpuModelos.lerManifesto(textoManifesto, contrato) }
+            .getOrElse { return Estado.Invalido("manifesto: ${it.message}") }
+        // R133/T02 (B2) — marcador de instalação promovida, com a versão do
+        // manifesto: o diretório só é `Pronto` se veio do staging verificado.
+        val marcador = File(dir, WhisperNpuInstalador.MARCADOR)
+        if (!marcador.isFile) return Estado.Invalido("marcador ausente")
+        val textoMarcador = runCatching { marcador.readText() }.getOrNull()
+            ?: return Estado.Invalido("marcador ilegivel")
+        if (!textoMarcador.contains("verificado=${manifesto.versao}")) {
+            return Estado.Invalido("marcador de outra versao: ${textoMarcador.trim().take(60)}")
+        }
+        // Bytes primeiro (barato) e depois o SHA (caro), como no pacote do turbo.
+        for (item in manifesto.itens) {
+            val arquivo = File(dir, item.nome)
+            if (!arquivo.isFile) return Estado.Invalido("ausente:${item.nome}")
+            if (arquivo.length() != item.bytes) return Estado.Invalido("tamanho:${item.nome}")
+        }
+        val shaItens = HashMap<String, String>(manifesto.itens.size)
+        for (item in manifesto.itens) {
+            val medido = hash(File(dir, item.nome))
+            if (!medido.equals(item.sha256, ignoreCase = true)) return Estado.Invalido("sha:${item.nome}")
+            shaItens[item.nome] = medido
+        }
+        if (contrato.tipo == WhisperNpuModelos.TipoPacote.FLOAT_FP16) {
+            val pacote = runCatching { PacoteFloat.ler(textoManifesto) }
+                .getOrElse { return Estado.Invalido("pacote: ${it.message}") }
+            return Estado.Pronto(dir, manifesto.versao, float = pacote)
+        }
+        val quant = runCatching { PacoteQuant.ler(textoManifesto, contrato) }
+            .getOrElse { return Estado.Invalido("pacote: ${it.message}") }
+        // R133/T02 (B2) — SHA de CADA derivado `-i16`: é o derivado que o HTP abre.
+        WhisperNpuDerivados.verificar(dir, quant) { nome -> shaItens[nome] }?.let {
+            return Estado.Invalido("derivado: $it")
+        }
+        val shaDerivados = WhisperNpuDerivados.mapa(dir, quant).mapValues { (_, arquivo) -> hash(arquivo) }
+        return Estado.Pronto(dir, manifesto.versao, quant = quant, shaDerivados = shaDerivados)
+    }
+
+    /** `true` quando o pacote do modelo está pronto neste processo. */
+    fun pronto(context: Context, modelo: String?): Boolean = estado(context, modelo) is Estado.Pronto
+
+    /**
+     * Conferência BARATA para a tela: manifesto do contrato, marcador
+     * `.installed` coerente e existência/tamanho de cada arquivo — **sem** SHA.
+     * É o que o menu/rótulo pode chamar na thread de UI; o hash completo continua
+     * no [estado], pago na abertura.
+     *
+     * R133/T02 (B2) — `prontoRapido` nunca admite sem `.installed`: um diretório
+     * extraído direto no destino (sem promoção por staging) não é pacote pronto.
+     */
+    fun prontoRapido(context: Context, modelo: String?): Boolean {
+        val contrato = contratoComPacote(modelo) ?: return false
+        return prontoRapidoEm(dirDoModelo(context, contrato.id), contrato)
+    }
+
+    /** Seam sem Android do [prontoRapido] (mesmas regras). */
+    internal fun prontoRapidoEm(dir: File?, contrato: WhisperNpuModelos.Contrato): Boolean {
+        if (dir == null || !dir.isDirectory) return false
+        val manifesto = runCatching {
+            WhisperNpuModelos.lerManifesto(File(dir, WhisperNpuInstalador.NOME_MANIFESTO).readText(), contrato)
+        }.getOrNull() ?: return false
+        val marcador = File(dir, WhisperNpuInstalador.MARCADOR)
+        if (!marcador.isFile) return false
+        val textoMarcador = runCatching { marcador.readText() }.getOrNull() ?: return false
+        if (!textoMarcador.contains("verificado=${manifesto.versao}")) return false
+        if (!manifesto.itens.all { item ->
+                val arquivo = File(dir, item.nome)
+                arquivo.isFile && arquivo.length() == item.bytes
+            }
+        ) {
+            return false
+        }
+        if (contrato.tipo == WhisperNpuModelos.TipoPacote.FLOAT_FP16) return true
+        // No `small` a rota abre os derivados: sem os três (e sem `.i16.json`) não
+        // há o que abrir — e não é a tela que deve regravá-los.
+        val quant = runCatching {
+            PacoteQuant.ler(File(dir, WhisperNpuInstalador.NOME_MANIFESTO).readText(), contrato)
+        }.getOrNull() ?: return false
+        if (!WhisperNpuDerivados.prontos(dir, quant)) return false
+        return WhisperNpuDerivados.mapa(dir, quant).values.all { it.isFile && it.length() > 0 }
+    }
+
+    /** Bytes já ocupados pelo pacote do modelo em disco (0 quando inexistente). */
+    fun bytesEmDisco(context: Context, modelo: String?): Long {
+        val dir = contratoComPacote(modelo)?.let { dirDoModelo(context, it.id) } ?: return 0L
+        if (!dir.isDirectory) return 0L
+        return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    }
+
+    fun sha256(arquivo: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        arquivo.inputStream().use { entrada ->
+            val buffer = ByteArray(1 shl 20)
+            while (true) {
+                val n = entrada.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}

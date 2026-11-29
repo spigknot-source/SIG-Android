@@ -16,7 +16,17 @@ internal object WhisperSelectors {
         READY,
         DOWNLOAD,
         UNSUPPORTED_SOC("não disponível neste aparelho"),
-        UNSUPPORTED_MODEL("só no large-v3-turbo"),
+
+        /**
+         * R129 — o motivo deixou de ser "só no large-v3-turbo": os três menores
+         * têm contrato e pacote publicados (`WhisperNpuModelos`), mas o backend
+         * de execução deles ainda não está ligado nesta build. A tela passa a
+         * dizer a verdade em vez de sugerir que a NPU é exclusiva do turbo.
+         */
+        UNSUPPORTED_MODEL("aceleração NPU ainda não ligada neste modelo"),
+
+        /** R129 — `NPU→CPU` não existe nos menores: a escolha válida é CPU ou NPU. */
+        ROTA_INVALIDA("só CPU ou NPU neste modelo"),
     }
 
     fun useOrt(cpp: Boolean?, legacyOrt: Boolean?): Boolean = cpp?.not() ?: legacyOrt ?: true
@@ -80,7 +90,59 @@ internal object WhisperSelectors {
         admitted: Boolean,
         modeloEfetivo: String?,
         verifiedVersion: Int,
-    ): Hardware = effective(saved, admitted, modeloEfetivo == MODELO_TURBO, verifiedVersion)
+        floatPronto: Boolean = false,
+        executaveis: Set<String> = WhisperNpuModelos.EXECUTAVEIS,
+    ): Hardware {
+        val contrato = WhisperNpuModelos.contratoDe(modeloEfetivo)
+        if (contrato != null && contrato.id != MODELO_TURBO && contrato.id in executaveis) {
+            // R129/T03e — menores da família float: CPU ou NPU, com o pacote
+            // DELES verificado. Escolha híbrida salva é inválida aqui: CPU, sem
+            // regravar a preferência.
+            val podeNpu = admitted && floatPronto
+            return when (saved) {
+                null -> if (podeNpu) Hardware.NPU else Hardware.CPU
+                Hardware.CPU -> Hardware.CPU
+                Hardware.HYBRID -> Hardware.CPU
+                Hardware.NPU -> if (podeNpu) Hardware.NPU else Hardware.CPU
+            }
+        }
+        return effective(saved, admitted, modeloEfetivo == MODELO_TURBO, verifiedVersion)
+    }
+
+    /**
+     * R129/T03e — escolha da tela para o **modelo efetivo**, não só para o turbo.
+     *
+     * O turbo mantém a regra dele ([choice]): `NPU` exige o v3 verificado,
+     * `NPU→CPU` aceita o v2, e a oferta da R126 segue como estava. Os menores da
+     * família float têm contrato e backend próprios (`WhisperNpuModelos` +
+     * `WhisperOrtHtpFloatBackend`): oferecem **CPU ou NPU**; com o pacote do
+     * modelo verificado a escolha fica `READY`, sem ele fica `DOWNLOAD`. Pedir
+     * `NPU→CPU` para eles devolve [Choice.ROTA_INVALIDA] — a tela pede escolha
+     * válida e não regrava a preferência sozinha.
+     */
+    fun choiceParaModelo(
+        modeloEfetivo: String?,
+        hardware: Hardware,
+        admitted: Boolean,
+        turboVerificado: Int,
+        floatPronto: Boolean,
+        executaveis: Set<String> = WhisperNpuModelos.EXECUTAVEIS,
+    ): Choice {
+        if (hardware == Hardware.CPU) return Choice.READY
+        if (!admitted) return Choice.UNSUPPORTED_SOC
+        if (modeloEfetivo == MODELO_TURBO) return choice(hardware, admitted, true, turboVerificado)
+        val contrato = WhisperNpuModelos.contratoDe(modeloEfetivo) ?: return Choice.UNSUPPORTED_MODEL
+        if (contrato.id !in executaveis) return Choice.UNSUPPORTED_MODEL
+        if (rotaDe(hardware) !in contrato.rotas) return Choice.ROTA_INVALIDA
+        return if (floatPronto) Choice.READY else Choice.DOWNLOAD
+    }
+
+    /** Hardware da tela → rota do contrato (o inverso do rótulo já publicado). */
+    internal fun rotaDe(hardware: Hardware): WhisperNpuModelos.Rota = when (hardware) {
+        Hardware.CPU -> WhisperNpuModelos.Rota.CPU
+        Hardware.NPU -> WhisperNpuModelos.Rota.NPU
+        Hardware.HYBRID -> WhisperNpuModelos.Rota.NPU_CPU
+    }
 
     /**
      * Modelo efetivo que o DESPACHO usaria para [rotuloDoBotao], sem oferta

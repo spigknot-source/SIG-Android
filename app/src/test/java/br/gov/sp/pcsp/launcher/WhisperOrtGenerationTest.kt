@@ -68,10 +68,12 @@ class WhisperOrtGenerationTest {
         // encoder e depois dele); o cancelamento "entre tokens" é o 3o check.
         var checks = 0
         val backend = WhisperOrtFakeBackend(listOf(listOf(65, 66, 65)))
-        val result = generator().generate(backend, FloatArray(128 * 3000)) {
+        // R02: `onPartialText` é o último parâmetro lambda — trailing lambda
+        // aqui ligaria no parcial (e seria descartado). Nomear é obrigatório.
+        val result = generator().generate(backend, FloatArray(128 * 3000), isCancelled = {
             checks++
             checks > 3
-        }
+        })
         assertEquals(WhisperOrtStopReason.CANCELLED, result.stopReason)
         assertFalse(result.complete)
         assertEquals(1, result.tokens.size)

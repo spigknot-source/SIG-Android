@@ -96,6 +96,59 @@ object WhisperOrtHtpAdmissao {
     data class MemoriaFalhas(val falhas: Int = 0, val versao: String = "")
 
     /**
+     * R132/T02 — leitura/migração da memória de falhas da MESMA identidade.
+     *
+     * A R130 gravava a chave com 12 dígitos de SHA (`modelo|SoC|v3|abcdef123456`)
+     * e a 82 pode ter `falhas`/`versao` na chave "solta" da versão. A chave nova
+     * carrega o SHA **inteiro**. Ler só a chave nova ressuscitaria o disjuntor
+     * já contado e deixaria um pacote desligado voltar ao ar sem verificação.
+     *
+     * Regras (conservadoras, por isso nunca somam):
+     *
+     * - a contagem mora na chave de identidade ATUAL (SHA inteiro). Se ela existe,
+     *   é a única fonte: nada de outro prefixo entra;
+     * - senão, qualquer chave LEGADA do **mesmo** artefato — mesmo modelo, mesmo
+     *   SoC, mesma versão, e o SHA dela é prefixo do SHA inteiro — é migrada por
+     *   `max`, nunca somada: uma falha contada duas vezes desligaria a rota antes
+     *   do limite;
+     * - nunca se mistura versão (v2 com v3) nem modelo (tiny com turbo).
+     *
+     * [valores] é o mapa bruto de chave→contagem lido das preferências.
+     */
+    fun migrarMemoria(
+        valores: Map<String, Int>,
+        identidade: String,
+        falhasParaDesligar: Int = FALHAS_PARA_DESLIGAR,
+    ): MemoriaFalhas {
+        val partes = identidade.split('|')
+        if (partes.size != 4) return MemoriaFalhas(0, identidade)
+        // A chave atual é AUTORITATIVA quando existe, inclusive quando vale zero:
+        // um contador zerado por sucesso não pode "ressuscitar" de uma chave
+        // abreviada antiga da mesma identidade.
+        if (valores.containsKey(identidade)) {
+            val contagem = valores.getValue(identidade).coerceAtMost(falhasParaDesligar)
+            return MemoriaFalhas(contagem, identidade)
+        }
+        val (modelo, soc, versao, sha) = partes
+        if (sha.length != 64) return MemoriaFalhas(0, identidade)
+        var migrada = 0
+        for ((chave, contagem) in valores) {
+            val p = chave.split('|')
+            if (p.size != 4) continue
+            if (p[0] != modelo || p[1] != soc || p[2] != versao) continue
+            // R133/T02 (N2) — a forma abreviada LEGADA tem EXATAMENTE 12 dígitos
+            // (era `take(12)` na R130). Antes um prefixo de 1 caractere casava
+            // (`sha.startsWith("a")`) e uma chave estranha migrava para a
+            // identidade de qualquer pacote que começasse com aquela letra.
+            if (p[3].length != 12) continue
+            if (!sha.startsWith(p[3].lowercase())) continue
+            if (contagem > migrada) migrada = contagem
+        }
+        return MemoriaFalhas(migrada.coerceAtMost(falhasParaDesligar), identidade)
+    }
+
+
+    /**
      * `true` quando o histórico já desligou ESTA versão do pacote. Versão nova
      * (ou memória de outra versão) libera a rota de novo.
      */
@@ -103,6 +156,51 @@ object WhisperOrtHtpAdmissao {
         versaoPacote.isNotBlank() &&
             memoria.versao == versaoPacote &&
             memoria.falhas >= FALHAS_PARA_DESLIGAR
+
+    /**
+     * R133/T02 (B3) — a chave "solta" que a 82 gravava em `whisper_ort_htp`.
+     *
+     * Até a R130 o disjuntor contava em `falhas` (inteiro) e `versao` (string),
+     * **sem** identidade: o mesmo contador servia para qualquer modelo do
+     * aparelho. Consequência medida na revisão da R132: as falhas que a 82 já
+     * tinha acumulado não chegavam ao turbo da MESMA versão e o pacote voltava a
+     * ser tentado como se nunca tivesse falhado.
+     */
+    data class ChaveSolta(val falhas: Int = 0, val versao: String = "")
+
+    /**
+     * R133/T02 (B3) — migra a chave solta para a identidade do TURBO da mesma
+     * versão, de forma **idempotente**.
+     *
+     * [identidadeDaVersao] resolve a identidade pela **versão** (o SHA do pino
+     * daquela versão), nunca pelo pacote que está ativo: migrar pela versão
+     * corrente faria uma falha de v2 desligar o v3.
+     *
+     * Regras (as mesmas de [migrarMemoria], agora para a chave solta):
+     *
+     * - sem contagem ou sem versão, não há o que migrar (`null`);
+     * - a identidade só vale se for completa (4 campos, SHA inteiro);
+     * - se a chave de identidade **já existe** nas preferências, ela é
+     *   autoritativa: a migração devolve o valor dela e não soma — duas
+     *   execuções seguidas dão o mesmo resultado;
+     * - o modelo é o TURBO por definição: os menores nunca herdam esta memória.
+     */
+    fun migrarChaveSolta(
+        solta: ChaveSolta,
+        identidadeDaVersao: (String) -> String?,
+        valores: Map<String, Int>,
+        falhasParaDesligar: Int = FALHAS_PARA_DESLIGAR,
+    ): MemoriaFalhas? {
+        val versao = solta.versao.trim()
+        if (solta.falhas <= 0 || versao.isBlank()) return null
+        val alvo = identidadeDaVersao(versao) ?: return null
+        val partes = alvo.split('|')
+        if (partes.size != 4 || partes[3].length != 64) return null
+        if (valores.containsKey(alvo)) {
+            return MemoriaFalhas(valores.getValue(alvo).coerceAtMost(falhasParaDesligar), alvo)
+        }
+        return MemoriaFalhas(solta.falhas.coerceAtMost(falhasParaDesligar), alvo)
+    }
 
     /**
      * Decide a rota do pedido. A ordem importa: o motivo reportado é o PRIMEIRO

@@ -1,0 +1,29 @@
+[
+  {
+    "cold": true,
+    "model": "tiny",
+    "run_id": "l-tiny-cpu",
+    "timeout_ms": 2700000,
+    "backend": "cpu",
+    "fixture": "F-LONGO.wav",
+    "reps": 1
+  },
+  {
+    "cold": true,
+    "model": "base",
+    "run_id": "l-base-cpu",
+    "timeout_ms": 2700000,
+    "backend": "cpu",
+    "fixture": "F-LONGO.wav",
+    "reps": 1
+  },
+  {
+    "cold": true,
+    "model": "small",
+    "run_id": "m-small-vulkan",
+    "timeout_ms": 1800000,
+    "backend": "vulkan",
+    "fixture": "F-CURTO.wav",
+    "reps": 3
+  }
+]

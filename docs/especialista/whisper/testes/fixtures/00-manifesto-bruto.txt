@@ -1,0 +1,9 @@
+# Manifesto bruto das fixtures T01 (scripts/t01_gerar_fixtures.ps1)
+# voz=Microsoft Maria Desktop (SAPI pt-BR) rate=0 volume=100 -> ffmpeg 16000 Hz mono PCM16
+# gerado em 2026-11-24T18:42:17
+
+a2e0a081f7701c466e7eec60b7a283acac4cd9903b2be66f1310ec9e6866ecbc  bytes=386968  dur_s=12,090  sr=16000  ch=1  fmt=pcm_s16le/wav  file=F-CURTO.wav
+925ff6abe366907ac672fe6400ac5bd120583739991010bb378f395e505fef79  bytes=371622  dur_s=11,611  sr=16000  ch=1  fmt=pcm_s16le/wav  file=F-PAR-A.wav
+1fae0e3bdb8b17831b92977ac79ec3bffc76ec9dabb44fb673b72b0a39f02eb2  bytes=384056  dur_s=11,999  sr=16000  ch=1  fmt=pcm_s16le/wav  file=F-PAR-B.wav
+36293b12195cd9fa628e2a8f3cc71e24613629784bdf393e932b2ec49d53a17d  bytes=9421200  dur_s=294,410  sr=16000  ch=1  fmt=pcm_s16le/wav  file=F-LONGO.wav
+6d7aff9c2f1307f5be24020e86f12ab417fd61dea547bc0a127f705670e13507  bytes=640078  dur_s=20,000  sr=16000  ch=1  fmt=pcm_s16le/wav  file=F-SILENCIO.wav

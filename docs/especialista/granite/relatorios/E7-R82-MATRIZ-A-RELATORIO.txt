@@ -1,0 +1,115 @@
+# E7-R82 Matriz A Portão A — RELATÓRIO ÚNICO (campo, 27/11/2026)
+Tentativa `E7-R82-20261128-e7r82-a01-1795824842947` · Base selada R81 · UTF-8.
+Aparelho: OnePlus 15 CPH2747 `100.108.27.64:5555` (Whisper PJA110 intocado).
+Motor/Laço R81 intactos (mesmo validador/laco em produção e testes).
+P4 OFF (`pipeline_t400=false`, `intra_op=null`). E8/E9 fora. Portão B BLOQUEADO.
+SIG de produção e snapshots R81 preservados (instalado só o pacote lab).
+
+> Resultado: Portão A PASSA em campo — par mínimo `release→load` no mesmo PID,
+> duas células reais com nova carga (`runs=1` cada), identidade comum, purga
+> com `applied=true` + rss/pss válidos, `VmHWM` dentro da triagem, bateria+AC
+> válidos, `progress done` (nunca `aborted`). Nenhuma variante promovida.
+
+## A. Tabela de decisão
+| Item | Portão | Resultado |
+|---|---|---|
+| Trava entre células (2 jobs, mesma PID/starttime, token==release_token, sem herdado) | A explícito | PASSA (01 ok→02 liberada; done 2/2) |
+| Parse/fronteira/plano A (`t400=false/null`, VmHWM triagem 2935808/teto 3145728, bat ≤36.0+AC) | A | PASSA (fronteira_depois_ok true nas 2; VmHWM 2802892) |
+| PID terminal (sem worker vivo, sem reset) | A | PASSA (terminal=false nas 2; mesmo PID 11418) |
+| release()/purga (token batch/nonce/cél/PID/starttime; applied=true; rss/pss) | A | PASSA (applied true; rss 2537820→428996 e 2385920→334652; pss_anon válidos) |
+| Progresso | A | done 2/2 (nunca aborted) |
+
+## B. Base, isolamento e pins
+- APK instalado (verificado no aparelho): `E7-R81-candidato.apk` 11276659 B,
+  SHA-256 `4bb0e8d32b30d4c00547c1682221a853975fe3e7f4e24d083d9709a44bcc5cd2`
+  (era `f4bc3435…` controle e6r23/12 antes; troca registrada). Pins R81 herdados:
+  ORT `f1caf544…`, JNI `2483a05b…`, heap 5272 B só build-id.
+- Editor no aparelho (pós-push, SHA no device):
+  `granite-4.1-nar-llm-int8b-blk128.onnx` 2227877 B
+  `68669a578d4c8f35c37f2c7638beb432eb94a11094f76a6f5b7594de40085c68` (acc4;
+  antes era acc0 2221414 B). `.data` 1657409536 B (tamanho confere; host
+  `9e7102e3…`; sem re-hash de 1,6 GB no aparelho por térmica).
+- Encoder EPContext já residente: wrappers `T200c/T400` + `.bin` presentes.
+- WAVs (host+device, SHA no device):
+  `de_de_1512.wav` 896684 B `b62e125c…468de4` (28,02 s);
+  `de_de_1520.wav` 875564 B `6cfefe38…519de64` (27,36 s).
+- Plano: `e7r82-a01-portao-A.json` (2 jobs, runs=1, explicito plano+rota,
+  t400=false, intra=null, exigir_purga_release=true) + nonce fresco injetado
+  no push (`e6r1-bench-plan.json` só difere no nonce).
+
+## C. Motor (caminho real, sem reciclar)
+Vedação terminal no `load`, token `batch/nonce/cél/PID/starttime`, limpeza
+interna com `null`, `release()` com token+rss/pss, fronteira estrita — herança
+R81, sem mudança de código nesta rodada (só APK instalado + insumos).
+
+## D. Bancada (mesmo validador/laço)
+`portao_a_explicito` (default false fora do ensaio) + pins t400/intra;
+recibo por célula + `release_heap` da própria célula; `loopPortaoA` fail-closed;
+lote com exatamente 2 jobs `runs=1`; abortos honestos (não acionados).
+
+## E. Provas de campo (recibos `e6r1-bench-receipts.jsonl`, batch e7r82-a01)
+- e7r82-a01-01: status=ok, portao=true, t400=false, intra=null, purga exigida,
+  release ok=true, applied=true, herdado=false, identidade_ok=true,
+  terminal=false, rss 2537820→428996, pss_anon 2334228→225420,
+  fronteira_depois_ok=true, vmhwm=2802892, bat_depois=35.2C, ac=true,
+  pid=11418/proc 303393, token==release_token.
+- e7r82-a01-02: status=ok, mesmos pins, release ok=true, applied=true,
+  herdado=false, identidade_ok=true, terminal=false, rss 2385920→334652,
+  pss_anon 2213662→162438, fronteira_depois_ok=true, vmhwm=2802892,
+  bat_depois=35.2C, ac=true, pid=11418/proc 303393, token==release_token.
+- release_gate: exigida=true, ok=true, motivo="", vmhwm_kb=2802892 (as 2).
+- Progresso final: `{"batch_id":"e7r82-a01","phase":"tasks","state":"done","done":2,"total":2}`.
+- Start: nonce `E7-R82-20261128-e7r82-a01-1795824842947`, pid 11418.
+- Log: `e6r1-bench-log.txt` 70977 B (encoder HTP, CTC, projector, release_heap
+  applied nas 2; cauda no export do aparelho).
+
+## F. Térmica e janela (gates de campo)
+- Pré-dispatch: 42.5→…→35.3C (fast charge até level 100, depois queda);
+  dispatch a 35.2–35.3C; fim a 35.7–35.9C (sempre ≤36.0). AC true o tempo todo.
+- Interferência registrada sem matar (sem autorização): Termux `sig-bridge`
+  (node 99%) + foreground `com.sig.harness` + apps em background. PID do Lab
+  fresco (pidof vazio antes; 11418 único durante; vazio após force-stop).
+- `svc power stayon true` só durante o lote; revertido para `false` + force-stop pós-export.
+
+## G. Saídas executadas (comandos e resultados)
+1. `adb devices` → ambos online; alvo só `100.108.27.64:5555`.
+2. `Get-FileHash` host: APK `4BB0…`, 1512 `B62E…`, 1520 `6CFE…`, acc4 `68669A…`.
+3. `adb install -r E7-R81-candidato.apk` → Success; `sha256sum base.apk` → `4bb0…`.
+4. `adb push` 1512/1520 → `e7r82/in/` (4.7/5.6 MB/s); push acc4 → `/data/local/tmp` (203 MB/s).
+5. `cp` acc4 → `granite_nar_models/` + `chmod 644`; `stat` → 2227877 + WAVs OK; temp 35.3C.
+6. Plano com nonce fresco → `adb push e6r1-bench-plan.json` (4144 B); `rm progress`; temp 35.2C.
+7. `force-stop` + `am start -S GraniteLabActivity` → PID 11418; start.json nonce OK; progress running 0/2.
+8. Polls: 1ª célula inferindo (HTP, VmHWM 2802892); depois progress done 2/2, PID 11418, 35.7C.
+9. `grep e7r82-a01 receipts` → 2 linhas; resumo: ambos ok/applied/identidade.
+10. `adb pull` log/progress/start/plan → `device/` (70 KB + pequenos).
+11. `sha256sum` device: acc4 `68669a…`, WAVs `b62e…/6cfe…` OK.
+12. `am force-stop; svc power stayon false` → pidof vazio, 35.9C.
+
+## H. Limitações e decisão
+- Medido no ARM64 (OnePlus 15), 2 células P1+acc4, PID único, sem retry.
+- Não extrapolar para multi-WAV geral; gates de fronteira não garantem ausência
+  de pico futuro durante inferência (VmHWM observado 2802892, margem ~133 KiB p/ triagem).
+- Portão B segue BLOQUEADO (sem P4/F01/promoção). Nenhuma variante promovida.
+- Decisão: Portão A do R81 VALIDADO em campo; pacote segue selado como
+  protótipo corrigido até ordem de promoção (fora deste relatório).
+
+## Manifesto SHA-256 (evidências E7-R82-matriz-A-20261128)
+28ff87b57f115d77ef296e7cf82271b0fb4a0b38c89736f45169e57a58b68678  host/planos/e7r82-a01-portao-A.json
+aaba9f5833ff8493916c830cfb5d7c9db36df47134fe1a7a8948bf154b45867b  host/e6r1-bench-plan.json (=device/e6r1-bench-plan.json; só difere do plano no nonce)
+4cdfa9351a38f6619a7c3d779ccd0998dab35e667794c4936476d03803493ae6  host/receipts-e7r82-a01.jsonl (2 linhas do batch)
+512c9d162525c87f436bcb3919a0fffa748e83326e4755257ba0fbab5feb4cec  host/nonce.txt
+53120d334320a555dfdbfcfe83eef7c1a058780d19191969c8d75666781774fd  host/runbook-portao-A.ps1
+eba8cf01be12f5ce7862ffc0c37b3d8c835872dff28406bc2f29b831f0f037cb  host/plan-validation.txt
+b62e125cef56813cbd2d3b42e6d67cf00b6b69289c372f2f0427d9102b468de4  host/e7r82-in/de_de_1512.wav (=device, SHA no device confere)
+6cfefe38a813e191e81338639990e05d4aa24be8efbd70297b0605f40951de64  host/e7r82-in/de_de_1520.wav (=device, SHA no device confere)
+68669a578d4c8f35c37f2c7638beb432eb94a11094f76a6f5b7594de40085c68  host/editor-int8b-blk128-acc4.onnx (=device, SHA no device confere)
+251fc67cacaf51c11f0766acbc1eaaefc2ff37abd8d481941b7afc8e55af1802  device/e6r1-bench-log.txt (70977 B)
+6f39eb51b14f8936816b9e1f2e12c3a36ade75cd9fe71d24b89941bd84ac4faf  device/e6r1-bench-progress.json (done 2/2)
+1862f87ae2a3d8197ed414d26f449d6bf74da8f9dbd2eea7df41e01de772f6b2  device/e6r1-bench-start.json (nonce do lote)
+Device (via adb, sem aquecimento relevante):
+4bb0e8d32b30d4c00547c1682221a853975fe3e7f4e24d083d9709a44bcc5cd2  base.apk instalado (granitelab.e2r17)
+68669a578d4c8f35c37f2c7638beb432eb94a11094f76a6f5b7594de40085c68  granite_nar_models/granite-4.1-nar-llm-int8b-blk128.onnx (acc4)
+b62e125cef56813cbd2d3b42e6d67cf00b6b69289c372f2f0427d9102b468de4  e7r82/in/de_de_1512.wav
+6cfefe38a813e191e81338639990e05d4aa24be8efbd70297b0605f40951de64  e7r82/in/de_de_1520.wav
+R81 herdado (selado no PC, sem re-hash aqui): ORT f1caf544…, JNI 2483a05b…, heap build-id; JVM core 305+H0/app 22/22; .data host 9e7102e3… (1657409536 B).
+FIM.

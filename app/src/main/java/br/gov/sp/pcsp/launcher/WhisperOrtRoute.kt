@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
+import androidx.annotation.VisibleForTesting
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
@@ -58,6 +59,23 @@ object WhisperOrtRoute {
                 WhisperOrtHtpRota.abrir(encoder, decoder, past, threads, rota)
             } else {
                 WhisperOrtSession(encoder, decoder, past, threads)
+            }
+        },
+        // R130/T03 — o despacho decide pelo MODELO da chave: os menores FP16
+        // (tiny/base) abrem o backend float do pacote DELES, o W8A16 do `small`
+        // abre o backend de três grafos (80 mel, projetor, cache 8 bits) e o
+        // turbo segue na rota W8A16 dele. O `small` nunca cai no backend de 128
+        // mel do turbo nem no float.
+        abrirPorRotaComChave = { chave, encoder, decoder, past, threads ->
+            when {
+                !WhisperOrtHtpAdmissao.isHtp(chave.rota) ->
+                    WhisperOrtSession(encoder, decoder, past, threads)
+                // R133/T02 (B1) — a fábrica abre o SNAPSHOT da chave: manifesto,
+                // diretório, versão, SHA-256 inteiro e geração congelados na
+                // admissão. Nunca o `dirAtivo`, que muda de versão por fora.
+                else -> WhisperOrtHtpRota.abrirPorModelo(
+                    chave.model, encoder, decoder, past, threads, chave.rota, chave.snapshot,
+                )
             }
         },
     )
@@ -173,8 +191,20 @@ object WhisperOrtRoute {
      * despachou: o terminal é a fonte de verdade do outcome e do hardware
      * efetivo, e o `Result` que chega ao callback não carrega o recibo.
      */
+    @VisibleForTesting
     internal fun terminalDe(job: WhisperOrtAdmission.Job): WhisperOrtAdmission.Terminal? =
         admission.terminalOf(job)
+
+    /**
+     * R132 — o job está cancelado? Consulta a MESMA admissão que o produtor usa.
+     *
+     * Existe para a célula registrar, sem inferência, se o token fechou durante a
+     * execução (o produtor descarta a primeira tentativa e refaz na CPU quando
+     * isso acontece).
+     */
+    @VisibleForTesting
+    internal fun isCanceladoParaTeste(job: WhisperOrtAdmission.Job): Boolean =
+        admission.isCancelRequested(job)
 
     private val worker = Executors.newSingleThreadExecutor { r ->
         Thread(r, "whisper-ort-route").apply { isDaemon = true }
@@ -288,12 +318,20 @@ object WhisperOrtRoute {
         modelo: String = WhisperOrtModelCatalog.MODEL,
         hardware: WhisperSelectors.Hardware? = null,
         vad: LocalVad.Selection = LocalVad.Selection(),
+        idioma: String = "pt",
     ): WhisperOrtAdmission.Job? {
+        val prompt = WhisperOrtPrompt.forLanguageWithTimestamps(
+            idioma, WhisperOrtModelCatalog.taskIdsPara(modelo).transcribe,
+        )
+        if (prompt == null) {
+            main.post { onResult(Result.Refused("Onnx RT aceita português, inglês ou espanhol; detecção automática não disponível.")) }
+            return null
+        }
         val app = activity.applicationContext
         val porta = despachar(uri.toString()) { job ->
             jobAtual = job
             worker.execute {
-                val resultado = runCatching { executar(app, uri, job, onProgresso, threads, modelo, hardware, vad) }
+                val resultado = runCatching { executar(app, uri, job, onProgresso, threads, modelo, hardware, vad, prompt) }
                     .getOrElse { Result.Failed("${it.javaClass.simpleName}: ${it.message}") }
                 main.post { onResult(resultado) }
             }
@@ -323,27 +361,149 @@ object WhisperOrtRoute {
     }
 
     /**
-     * R100 §2.4 — rótulo HONESTO do hardware efetivo. O recibo não pode dizer
-     * "CPU" quando o encoder rodou no HTP, nem "HTP" quando houve fallback.
+     * R130/T02 — rótulo HONESTO do que rodou.
+     *
+     * A R129 chamava toda rota `htp` de "HTP W8A16", inclusive o FP16 do
+     * `tiny`/`base`. O rótulo agora vem do MODELO e do tipo do pacote:
+     * `NPU FP16`, `NPU W8A16`, `NPU→CPU` (rota híbrida do turbo) e `CPU` — e o
+     * CPU de um replay por limite de cache continua `CPU`, porque foi o que
+     * produziu o texto.
      */
-    private fun rotuloHardware(rota: String): String =
-        when (rota) {
-            WhisperOrtHtpAdmissao.ROTA_HTP -> "HTP W8A16"
-            WhisperOrtHtpAdmissao.ROTA_HTP_CPU -> "NPU→CPU"
-            else -> "CPU"
+    /** Seleção congelada antes de reservar e abrir o microfone. */
+    internal data class LiveSelection(val model: String, val language: String, val hardware: WhisperSelectors.Hardware, val threads: Int)
+
+    /** Prepara um decoder para o worker live, sem outra reserva, FGS ou recibo.
+     *
+     * R02/Frente B — [onPartialText] (default `null`) repassa a parcial
+     * intra-decode do gerador ORT ao chamador (worker live publica como cauda
+     * transitória, nunca no committer). `null` = sem streaming, sem custo.
+     *
+     * R06a/1.1 — pré-carga ORT no cold-start ao vivo (mesmo contrato da rota
+     * de arquivo): carrega `libonnxruntime.so`/`libonnxruntime4j_jni.so` por
+     * caminho absoluto ANTES de abrir/criar a sessão ORT; falha devolve erro
+     * claro (sem `UnsatisfiedLinkError` tardio no worker). */
+    internal fun prepareLive(
+        app: Context,
+        selection: LiveSelection,
+        onPartialText: ((String) -> Unit)? = null,
+        // O1-R1 B4 — observa a rota EFETIVA por chunk para o cartão do ao vivo
+        // mostrar o efetivo (composição multirrota), nunca o pedido.
+        onRotaEfetiva: ((String) -> Unit)? = null,
+    ): (ByteArray, () -> Boolean) -> LiveChunkResult {
+        val nativas = NativeDependencyManager.loadOrtRuntime(app)
+        if (nativas.isFailure) {
+            error("nativo ORT indisponível no ao vivo: ${nativas.exceptionOrNull()?.message}")
         }
+        val model = selection.model
+        val ids = WhisperOrtModelCatalog.taskIdsPara(model)
+        val prompt = requireNotNull(WhisperOrtPrompt.forLanguageWithTimestamps(selection.language, ids.transcribe)) {
+            "Selecione português, inglês ou espanhol para Onnx RT ao vivo."
+        }
+        val opened = WhisperOrtPackageInstaller.open(File(app.filesDir, "ort-model"),
+            WhisperOrtModelCatalog.identity(model), WhisperOrtModelCatalog.conjuntoPara(model))
+        val pkg = when (opened) {
+            is WhisperOrtPackageInstaller.Outcome.Ready -> opened.validated
+            is WhisperOrtPackageInstaller.Outcome.Refused -> error("Prepare o pacote Onnx RT de $model pela transcrição de arquivo: ${opened.detail}")
+        }
+        WhisperOrtHtpRota.iniciar(app)
+        val route = rotaParaModelo(model, selection.hardware)
+        check(selection.hardware == WhisperSelectors.Hardware.CPU || WhisperOrtHtpAdmissao.isHtp(route)) {
+            "Onnx RT: hardware ${selection.hardware.label} indisponível para $model."
+        }
+        val htp = WhisperOrtHtpAdmissao.isHtp(route)
+        val identity = if (htp) WhisperOrtHtpRota.identidadeNpu(model).orEmpty() else ""
+        val snapshot = if (htp) checkNotNull(WhisperOrtHtpRota.snapshotDoModelo(model)) else null
+        val config = WhisperOrtGenerationConfig.parse(pkg.generationConfig.readText())
+        val vocab = JSONObject(pkg.vocab.readText())
+        val tokenizer = WhisperOrtTokenizer.fromVocab(vocab.keys().asSequence().associateWith(vocab::getInt),
+            WhisperOrtModelCatalog.especiaisPara(model))
+        val producer = WhisperOrtTranscriptionProducer(cacheEfetivo, tokenizer, runtimeVersion = ORT_RUNTIME,
+            aoFalharHtp = { motivo, identidade, fase -> WhisperOrtHtpRota.registrarFalha(motivo, identidade, fase = fase) },
+            aoSucessoHtp = { WhisperOrtHtpRota.registrarSucesso(it) })
+        val policy = WhisperOrtGenerationPolicy(prompt = prompt, config = config, timestampMode = true,
+            transcribeTokenId = ids.transcribe, translateTokenId = ids.translate, noTimestampsTokenId = ids.noTimestamps)
+        val jobId = java.util.UUID.randomUUID().toString()
+        val attempt = java.util.concurrent.atomic.AtomicLong()
+        return { bytes, cancelled ->
+            when (val result = producer.transcribe(pkg, WhisperOrtTranscriptionProducer.Request(
+                jobId = jobId, attempt = attempt.incrementAndGet(), pcm = WhisperOrtWav.pcm16Mono(bytes), policy = policy,
+                threads = selection.threads, isCancelled = cancelled, rota = route, identidadeNpu = identity, snapshotNpu = snapshot,
+                onPartialText = onPartialText,
+            ))) {
+                is WhisperOrtTranscriptionProducer.Outcome.Done -> {
+                    val t = result.transcript
+                    android.util.Log.i(TAG, "live ort-rota efetiva=${result.rotaEfetiva} replay=${result.replay ?: "-"}")
+                    runCatching { onRotaEfetiva?.invoke(result.rotaEfetiva) }
+                    when {
+                        cancelled() || t.outcome == WhisperOrtOutcome.CANCELLED -> LiveChunkResult.Cancelled("Onnx RT cancelado")
+                        t.outcome == WhisperOrtOutcome.ERROR -> LiveChunkResult.Failed(t.error ?: "Erro no segmento Onnx RT")
+                        t.text.isBlank() -> LiveChunkResult.NoSpeech("Onnx RT sem texto")
+                        else -> {
+                            // R01/Frente B: repassa os segmentos com timestamps ao
+                            // committer (caminho temporal KIND_SEG, como no CPP).
+                            // Sem segmentos válidos a lista sai vazia e o commit
+                            // cai no caminho estimado (KIND_EST), como antes.
+                            val chunkMs = bytes.size / 32L
+                            val segs = WhisperOrtLiveSegments.paraLiveSegmentTime(t, chunkMs)
+                            LiveChunkResult.Success(t.text, segs)
+                        }
+                    }
+                }
+                is WhisperOrtTranscriptionProducer.Outcome.Cancelled -> LiveChunkResult.Cancelled("Onnx RT cancelado")
+                is WhisperOrtTranscriptionProducer.Outcome.Failed -> LiveChunkResult.Failed(result.error)
+                else -> LiveChunkResult.Failed("Segmento Onnx RT recusado: $result")
+            }
+        }
+    }
+
+    private fun rotuloHardware(rota: String, modelo: String? = null): String {
+        if (rota == WhisperOrtHtpAdmissao.ROTA_HTP_CPU) return "NPU→CPU"
+        if (!WhisperOrtHtpAdmissao.isHtp(rota)) return "CPU"
+        val tipo = WhisperNpuModelos.contratoDe(modelo)?.tipo
+        return when (tipo) {
+            WhisperNpuModelos.TipoPacote.FLOAT_FP16 -> "NPU FP16"
+            WhisperNpuModelos.TipoPacote.W8A16 -> "NPU W8A16"
+            null -> "NPU"
+        }
+    }
 
     /**
      * R100 §2.2 — o encoder W8A16 é do **turbo** (128 bins mel, 1.500 frames).
      * Pedido de outro modelo usa CPU mesmo com o pacote presente: alimentar o
      * wrapper com log-mel de 80 bins seria erro de forma, não ganho de NPU.
+     *
+     * R129/T03c — os modelos da família **FLOAT** (tiny/base) passam a ter rota
+     * própria: quando o pacote float DELES está verificado, a rota é `htp` pelo
+     * backend float; sem pacote, CPU. Nada de `NPU→CPU` (rota que eles não
+     * oferecem) e nada de abrir o pacote do turbo no lugar do deles.
      */
-    private fun rotaParaModelo(modelo: String, hardware: WhisperSelectors.Hardware?): String {
-        if (modelo != WhisperOrtModelCatalog.MODEL || hardware == WhisperSelectors.Hardware.CPU) {
-            return WhisperOrtHtpAdmissao.ROTA_CPU
+    internal fun rotaParaModelo(
+        modelo: String,
+        hardware: WhisperSelectors.Hardware?,
+        floatPronto: Boolean? = null,
+    ): String {
+        if (hardware == WhisperSelectors.Hardware.CPU) return WhisperOrtHtpAdmissao.ROTA_CPU
+        if (modelo == WhisperOrtModelCatalog.MODEL) {
+            val admitida = WhisperOrtHtpRota.rotaDoPedido()
+            return if (WhisperOrtHtpAdmissao.isHtp(admitida)) hardware?.route ?: admitida else admitida
         }
-        val admitida = WhisperOrtHtpRota.rotaDoPedido()
-        return if (WhisperOrtHtpAdmissao.isHtp(admitida)) hardware?.route ?: admitida else admitida
+        val contrato = WhisperNpuModelos.contratoDe(modelo)
+        if (contrato != null && contrato.id != WhisperNpuModelos.TURBO.id) {
+            // Os menores (FP16 do tiny/base, W8A16 do small) oferecem CPU ou NPU:
+            // `NPU→CPU` não existe neles. Pedido híbrido é ESCOLHA INVÁLIDA — cai
+            // para CPU (nunca para HTP puro) e a tela pede escolha válida; a
+            // preferência não é regravada aqui.
+            if (hardware == WhisperSelectors.Hardware.HYBRID) {
+                android.util.Log.i(TAG, "rota de $modelo recusada: NPU->CPU nao existe nesse modelo")
+                return WhisperOrtHtpAdmissao.ROTA_CPU
+            }
+            val pronto = floatPronto ?: WhisperOrtHtpRota.temPacoteFloat(modelo)
+            if (!pronto) return WhisperOrtHtpAdmissao.ROTA_CPU
+            val admitida = WhisperOrtHtpRota.rotaDoPedidoFloat(modelo)
+            return if (admitida == WhisperOrtHtpAdmissao.ROTA_HTP) WhisperOrtHtpAdmissao.ROTA_HTP
+            else WhisperOrtHtpAdmissao.ROTA_CPU
+        }
+        return WhisperOrtHtpAdmissao.ROTA_CPU
     }
 
     /** Corpo síncrono (roda na thread de trabalho). */
@@ -355,7 +515,8 @@ object WhisperOrtRoute {
         threads: Int = WhisperOrtSession.DEFAULT_THREADS,
         modelo: String = WhisperOrtModelCatalog.MODEL,
         hardware: WhisperSelectors.Hardware? = null,
-        vad: LocalVad.Selection = LocalVad.Selection(),
+        vad: LocalVad.Selection,
+        prompt: IntArray,
     ): Result {
         val inicio = SystemClock.elapsedRealtime()
         jobAtual = job
@@ -625,14 +786,30 @@ object WhisperOrtRoute {
                 cacheEfetivo,
                 tokenizer,
                 runtimeVersion = ORT_RUNTIME,
-                aoFalharHtp = { motivo -> WhisperOrtHtpRota.registrarFalha(motivo) },
-                aoSucessoHtp = { WhisperOrtHtpRota.registrarSucesso() },
+                // R130/T02 — a falha (e o sucesso) valem para a IDENTIDADE NPU do
+                // pedido: falha do `tiny` não desliga o `turbo`, e o replay por
+                // limite de cache não conta como falha HTP.
+                aoFalharHtp = { motivo, identidade, fase ->
+                    // R133/T02 (B4) — a fase vem do PRODUTOR (tipo do erro), não do
+                    // texto do motivo: runtime vai para `falhas:runtime` e não
+                    // desliga o modelo.
+                    WhisperOrtHtpRota.registrarFalha(motivo, identidade, fase = fase)
+                },
+                aoSucessoHtp = { identidade -> WhisperOrtHtpRota.registrarSucesso(identidade) },
             )
             val rotaPedida = rotaParaModelo(modelo, hardware)
+            val identidadeNpu = if (WhisperOrtHtpAdmissao.isHtp(rotaPedida)) {
+                WhisperOrtHtpRota.identidadeNpu(modelo).orEmpty()
+            } else {
+                ""
+            }
+            val tipoPacote = WhisperNpuModelos.contratoDe(modelo)?.tipo?.rotulo ?: "?"
             android.util.Log.i(
                 TAG,
-                "ort-rota pedida=$rotaPedida motivo=${WhisperOrtHtpRota.motivoRota()} " +
-                    "pacote=${WhisperOrtHtpRota.versaoPacote()} threads=$threads",
+                "ort-rota pedida=$rotaPedida modelo=$modelo tipo=$tipoPacote " +
+                    "motivo=${WhisperOrtHtpRota.motivoRota()} " +
+                    "pacote=${WhisperOrtHtpRota.versaoPacote()} identidade=${identidadeNpu.ifEmpty { "-" }} " +
+                    "threads=$threads",
             )
             val pedido = WhisperOrtTranscriptionProducer.Request(
                 jobId = job.jobId,
@@ -642,11 +819,7 @@ object WhisperOrtRoute {
                 // (task_to_id medido nos metadados congelados); só Turbo
                 // mantém o default 50360. Prompt divergente recusa antes do compute.
                 policy = WhisperOrtGenerationPolicy(
-                    prompt = intArrayOf(
-                        WhisperOrtPrompt.START_OF_TRANSCRIPT,
-                        WhisperOrtPrompt.LANGUAGE_PT,
-                        WhisperOrtModelCatalog.taskIdsPara(modelo).transcribe,
-                    ),
+                    prompt = prompt,
                     config = config,
                     timestampMode = true,
                     // ADENDO 23 §1 — IDs por família (tiny/base 50359/50363).
@@ -657,16 +830,28 @@ object WhisperOrtRoute {
                 threads = threads,
                 isCancelled = { admission.isCancelRequested(job) },
                 rota = rotaPedida,
+                identidadeNpu = identidadeNpu,
+                // R134/T02 (B1) — o snapshot da admissão viaja com o pedido: é o
+                // que a chave do cache carrega e a fábrica abre. Turbo usa o
+                // snapshot do pacote; os menores usam o snapshot do modelo.
+                snapshotNpu = if (WhisperOrtHtpAdmissao.isHtp(rotaPedida)) {
+                    WhisperOrtHtpRota.snapshotDoModelo(modelo)
+                } else {
+                    null
+                },
             )
             when (val desfecho = producer.transcribe(pacote, pedido)) {
                 is WhisperOrtTranscriptionProducer.Outcome.Done -> {
                     val t = desfecho.transcript
                     val fim = SystemClock.elapsedRealtime() - inicio
-                    val rotulo = rotuloHardware(desfecho.rotaEfetiva)
+                    // Rótulo pelo que RODOU: replay por limite sai "CPU" (foi a CPU
+                    // que produziu o texto) e o motivo fica no recibo/log.
+                    val rotulo = rotuloHardware(desfecho.rotaEfetiva, modelo)
                     android.util.Log.i(
                         TAG,
                         "ort-rota efetiva=${desfecho.rotaEfetiva} total_ms=$fim " +
-                            "open_ms=${desfecho.sessionOpenedMillis}",
+                            "open_ms=${desfecho.sessionOpenedMillis} rotulo=$rotulo " +
+                            "replay=${desfecho.replay ?: "-"} identidade=${desfecho.identidadeNpu.ifEmpty { "-" }}",
                     )
                     if (t.outcome == WhisperOrtOutcome.CANCELLED) {
                         Result.Cancelled(t.text, partial = true, millis = fim,
@@ -691,8 +876,17 @@ object WhisperOrtRoute {
                     Result.Refused("sessao ocupada: " + desfecho.reason)
                 is WhisperOrtTranscriptionProducer.Outcome.Cancelled ->
                     Result.Cancelled("", partial = false, millis = SystemClock.elapsedRealtime() - inicio)
+                is WhisperOrtTranscriptionProducer.Outcome.Capacidade ->
+                    // O produtor trata o limite na CPU; chegar aqui é defeito do
+                    // chamador, e o recibo tem de dizer isso — nunca fingir NPU.
+                    Result.Failed("limite de cache sem replay na CPU: ${desfecho.motivo}")
                 is WhisperOrtTranscriptionProducer.Outcome.Failed ->
                     Result.Failed(desfecho.error)
+                // R132/T02 — a identidade congelada foi recusada e nem o replay na
+                // CPU foi possível (a CPU também recusou): é falha BUSCÁVEL do
+                // pedido, não do pacote — o contador da identidade não foi tocado.
+                is WhisperOrtTranscriptionProducer.Outcome.Replanejado ->
+                    Result.Failed("replanejado sem CPU: ${desfecho.motivo}")
             }
         } catch (failure: Throwable) {
             Result.Failed(failure.javaClass.simpleName + ": " + failure.message)

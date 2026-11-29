@@ -1,0 +1,497 @@
+{
+ "bloco": "vermelho-principal",
+ "nota": "Bloco 3: matriz principal do microfone vermelho no perfil padrao do APK (strategy=''=C2). C1/C2 2-3 reps nos rapidos; C5 deriva; v3Turbo limitado a C4/C1 com teto. Bloco 4: cauda (Parar no meio da frase final, C4 stopMs=26000 e C5 stopMs=118000), CANCEL, SCROLL overflow, LONGA 5 min.",
+ "celulas": [
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "c1_75s.pcm",
+    "stopMs": 77000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-tiny-cpu-c1",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "c1_75s.pcm",
+    "stopMs": 77000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-tiny-vk-c1",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "c1_75s.pcm",
+    "stopMs": 77000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-base-cpu-c1",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "c1_75s.pcm",
+    "stopMs": 77000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-base-vk-c1",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "small",
+    "pcm": "c1_75s.pcm",
+    "stopMs": 77000,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "v-small-cpu-c1",
+   "timeout_ms": 600000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "small",
+    "pcm": "c1_75s.pcm",
+    "stopMs": 77000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-small-vk-c1",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C2.pcm",
+    "stopMs": 62000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-tiny-cpu-c2",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C2.pcm",
+    "stopMs": 62000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-tiny-vk-c2",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "F-LIVE-C2.pcm",
+    "stopMs": 62000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-base-cpu-c2",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "F-LIVE-C2.pcm",
+    "stopMs": 62000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-base-vk-c2",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "small",
+    "pcm": "F-LIVE-C2.pcm",
+    "stopMs": 62000,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "v-small-cpu-c2",
+   "timeout_ms": 600000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "small",
+    "pcm": "F-LIVE-C2.pcm",
+    "stopMs": 62000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-small-vk-c2",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C3.pcm",
+    "stopMs": 62000,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "v-tiny-cpu-c3",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C3.pcm",
+    "stopMs": 62000,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "v-tiny-vk-c3",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "F-LIVE-C3.pcm",
+    "stopMs": 62000,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "v-base-vk-c3",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "zuluoito",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C5.pcm",
+    "stopMs": 123000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-tiny-vk-c5",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "zuluoito",
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "F-LIVE-C5.pcm",
+    "stopMs": 123000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-base-vk-c5",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "zuluoito",
+    "churnMs": 1000,
+    "model": "small",
+    "pcm": "F-LIVE-C5.pcm",
+    "stopMs": 123000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "v-small-vk-c5",
+   "timeout_ms": 600000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "zuluoito",
+    "churnMs": 1000,
+    "model": "small",
+    "pcm": "F-LIVE-C5.pcm",
+    "stopMs": 123000,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "v-small-cpu-c5",
+   "timeout_ms": 900000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "somalto",
+    "churnMs": 1000,
+    "model": "v3Turbo",
+    "pcm": "F-LIVE-C4.pcm",
+    "stopMs": 30000,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "v-turbo-vk-c4",
+   "timeout_ms": 900000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "",
+    "churnMs": 1000,
+    "model": "v3Turbo",
+    "pcm": "c1_75s.pcm",
+    "stopMs": 77000,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "v-turbo-vk-c1",
+   "timeout_ms": 900000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "somalto",
+    "churnMs": 1000,
+    "model": "v3Turbo",
+    "pcm": "F-LIVE-C4.pcm",
+    "stopMs": 30000,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "v-turbo-cpu-c4",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "somalto",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C4.pcm",
+    "stopMs": 26000,
+    "strategy": ""
+   },
+   "reps": 3,
+   "run_id": "cauda-tiny-cpu-c4",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "somalto",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C4.pcm",
+    "stopMs": 26000,
+    "strategy": ""
+   },
+   "reps": 3,
+   "run_id": "cauda-tiny-vk-c4",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 0,
+    "caudaFim": "somalto",
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "F-LIVE-C4.pcm",
+    "stopMs": 26000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "cauda-base-cpu-c4",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "somalto",
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "F-LIVE-C4.pcm",
+    "stopMs": 26000,
+    "strategy": ""
+   },
+   "reps": 3,
+   "run_id": "cauda-base-vk-c4",
+   "timeout_ms": 300000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "somalto",
+    "churnMs": 1000,
+    "model": "small",
+    "pcm": "F-LIVE-C4.pcm",
+    "stopMs": 26000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "cauda-small-vk-c4",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "zuluoito",
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C5.pcm",
+    "stopMs": 118000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "cauda-tiny-vk-c5",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "LIVE",
+   "extras": {
+    "backend": 1,
+    "caudaFim": "zuluoito",
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "F-LIVE-C5.pcm",
+    "stopMs": 118000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "cauda-base-vk-c5",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "CANCEL",
+   "extras": {
+    "backend": 1,
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C4.pcm",
+    "stopMs": 10000,
+    "strategy": ""
+   },
+   "reps": 2,
+   "run_id": "cancel-tiny-vk-c4",
+   "timeout_ms": 420000
+  },
+  {
+   "cena": "SCROLL",
+   "extras": {
+    "backend": 1,
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LIVE-C5.pcm",
+    "scrollUpdates": 12,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "scroll-tiny-vk-c5",
+   "timeout_ms": 600000
+  },
+  {
+   "cena": "LONGA",
+   "extras": {
+    "backend": 1,
+    "churnMs": 1000,
+    "model": "base",
+    "pcm": "F-LONGO.pcm",
+    "stopMs": -1,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "longa-base-vk",
+   "timeout_ms": 1500000
+  },
+  {
+   "cena": "LONGA",
+   "extras": {
+    "backend": 0,
+    "churnMs": 1000,
+    "model": "tiny",
+    "pcm": "F-LONGO.pcm",
+    "stopMs": -1,
+    "strategy": ""
+   },
+   "reps": 1,
+   "run_id": "longa-tiny-cpu",
+   "timeout_ms": 1500000
+  }
+ ]
+}

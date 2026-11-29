@@ -1,0 +1,17 @@
+{
+  "bloco": "B5 - estresse de memoria/OOM do v3Turbo em Vulkan (processo mantido): 3x arquivo F-CURTO + 1x vermelho F-LIVE-C4, telemetria load/pico/pos-release.",
+  "celulas": [
+    {
+      "cena": "OOM",
+      "extras": {
+        "backend": 1,
+        "livePcm": "F-LIVE-C4.pcm",
+        "modelo": "v3Turbo",
+        "pcm": "F-CURTO.wav"
+      },
+      "reps": 1,
+      "run_id": "t5-oom-turbo-vk",
+      "timeout_ms": 2700000
+    }
+  ]
+}

@@ -116,4 +116,34 @@ object WhisperLabSeams {
     /** R25/REQ — produção NUNCA manda pedido de tentativa: a entrada aditiva
      *  do nativo fica inerte e o caminho owned/legado continua o mesmo. */
     fun attemptRequest(token: String, owner: Long, gen: Long, job: Long, attempt: Long): AttemptRequest? = null
+
+    /** R06b — braço de controle do `audio_ctx` proporcional à janela: no APK
+     *  normal o audio_ctx SEMPRE acompanha a janela (nunca há caminho externo
+     *  para desligar a otimização em produção). */
+    fun audioCtxWindowOff(): Boolean = false
+
+    /**
+     * O1-R4/B1 — diagnóstico da rota efetiva do ao vivo: cada chamada de
+     * `onRotaEfetiva` (rota, geração, identidade da Activity). Produção: no-op.
+     */
+    fun liveRotaObservada(rota: String, geracao: Long, instancia: Int) {}
+
+    /**
+     * O1-R4/B1 — estado do cartão no INSTANTE da composição
+     * (`hardwareEfetivoLiveParaCartao`): rotas acumuladas, modelo ORT e o
+     * composto devolvido. Produção: no-op.
+     */
+    fun cartaoHardwareComposto(
+        chamada: String,
+        modeloOrtId: String?,
+        rotas: List<String>,
+        fallback: String?,
+        composto: String?,
+    ) {}
+
+    /**
+     * O1-R4/B1 — o que a UI realmente exibiu na linha `Hardware:` depois da
+     * normalização do cartão. Produção: no-op.
+     */
+    fun cartaoHardwareFinal(bruto: String?, efetivo: String?, exibido: String) {}
 }
