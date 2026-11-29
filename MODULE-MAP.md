@@ -50,6 +50,9 @@ também é bloqueado.
 | `LocalVad.kt` | Menus e filtro PCM local compartilhados por Transcrição e Whisper. |
 | `WhisperSelectors.kt` | Política de seleção de motor e hardware do Whisper: sem escolha salva vale a melhor rota pronta (`NPU` com o v3 → `NPU→CPU` com o v2/v3 → `CPU`); com escolha salva, a escolha se pronta, senão `CPU`. O hardware de um job sai do modelo **efetivo** (`effectiveParaModelo`/`modeloEfetivoDoBotao`), nunca do modelo do botão (R124). |
 | `FfmpegActivity.kt` | Hub das ferramentas FFmpeg. |
+| `FfmpegConvertVideoActivity.kt` | Seleção, presets, estimativa e exportação do conversor de vídeos. |
+| `VideoConversion.kt` | Regras puras de conversão: geometria, bitrate, presets, estimativas e argumentos. |
+| `VideoConversionEngine.kt` | Sondagem e conversão assíncrona por sessão FFmpeg, cancelamento e saída temporária. |
 | `FfmpegCutActivity.kt` | Cortar vídeo. |
 | `FfmpegJoinVideosActivity.kt` | Juntar vídeos. |
 | `FfmpegExtractAudioActivity.kt` | Extrair áudio. |

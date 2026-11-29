@@ -257,6 +257,19 @@
             android:exported="false" />
 
         <activity
+            android:name=".FfmpegConvertVideoActivity"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:exported="true"
+            android:label="Converter">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".FfmpegActivity"
             android:screenOrientation="portrait"
             android:exported="false" />

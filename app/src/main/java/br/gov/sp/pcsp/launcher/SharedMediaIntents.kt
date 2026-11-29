@@ -97,24 +97,26 @@ object SharedMediaIntents {
     }
 
     fun displayName(context: Context, uri: Uri, fallback: String): String {
-        context.contentResolver
-            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (index >= 0) {
-                        val value = cursor.getString(index).orEmpty().trim()
-                        if (value.isNotEmpty()) return value
+        val queried = runCatching {
+            context.contentResolver
+                .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (index >= 0) cursor.getString(index).orEmpty().trim() else ""
+                    } else {
+                        ""
                     }
                 }
-            }
+        }.getOrNull().orEmpty()
+        if (queried.isNotEmpty()) return queried
         val segment = uri.lastPathSegment?.substringAfterLast('/').orEmpty().trim()
         return segment.ifEmpty { fallback }
     }
 
     /** Ignora mimetypes genericos para que a classificacao caia na extensao. */
     fun mimeOf(context: Context, uri: Uri, name: String): String {
-        val declared = context.contentResolver.getType(uri).orEmpty().trim()
+        val declared = runCatching { context.contentResolver.getType(uri) }.getOrNull().orEmpty().trim()
         if (declared.isNotEmpty() && declared != "*/*" && declared != "application/octet-stream") {
             return declared
         }
