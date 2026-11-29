@@ -1,0 +1,5 @@
+[
+  {"run_id":"val-padrao","fixture":"F-CURTO.wav","model":"tiny","backend":"cpu","perfil":"padrao","reps":2,"warmupRep":0,"cold":1,"timeout_ms":600000},
+  {"run_id":"val-rapido","fixture":"F-CURTO.wav","model":"tiny","backend":"cpu","perfil":"rapido","reps":2,"warmupRep":0,"cold":1,"timeout_ms":600000},
+  {"run_id":"val-8th","fixture":"F-CURTO.wav","model":"tiny","backend":"cpu","perfil":"padrao","threads":8,"reps":2,"warmupRep":0,"cold":1,"timeout_ms":600000}
+]

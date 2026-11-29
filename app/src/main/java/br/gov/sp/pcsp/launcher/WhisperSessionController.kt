@@ -893,7 +893,16 @@ class WhisperSessionController(
         wordTimestamps: Boolean,
         vadFilter: Boolean,
         vadModelPath: String,
-        callback: WhisperNative.Callback
+        callback: WhisperNative.Callback,
+        /**
+         * R06b — AMOSTRAS PCM16 da janela que vai ao encoder (0 = não é o
+         * caminho ao vivo / sem medida). Quando > 0 o pedido da tentativa sai
+         * com `win=window;win_samples=<n>` e o nativo deriva o `audio_ctx` das
+         * amostras (`sig_audio_ctx_de_janela`) em vez de rodar os 30 s fixos.
+         * A escolha explícita já presente no pedido (contexto literal do lab ou
+         * janela já pedida) NUNCA é sobrescrita — ver [LiveAudioCtxWindow].
+         */
+        audioCtxWindowSamples: Long = 0L
     ): Pair<String, String> {
         val job = jobFor(generation)
         if (job == null || job.invalidated || !isCurrent(generation)) {
@@ -935,18 +944,21 @@ class WhisperSessionController(
             val threadsTransportadas: Int? =
                 threadsCongeladas?.coerceIn(WhisperOrtRoute.THREADS_MIN, WhisperOrtRoute.THREADS_MAX)
                     ?.takeIf { transporteThreads }
-            val pedido = pedidoLab ?: if (binding.owned) {
-                AttemptRequest(
-                    token = "job-${job.id}-att-$attempt",
-                    owner = binding.nativeOwner,
-                    gen = generation,
-                    job = job.id,
-                    attempt = attempt,
-                    threads = threadsTransportadas,
-                    producer = "app",
-                    config = "prod-default"
-                )
-            } else null
+            val pedido = LiveAudioCtxWindow.pedido(
+                pedidoLab ?: if (binding.owned) {
+                    AttemptRequest(
+                        token = "job-${job.id}-att-$attempt",
+                        owner = binding.nativeOwner,
+                        gen = generation,
+                        job = job.id,
+                        attempt = attempt,
+                        threads = threadsTransportadas,
+                        producer = "app",
+                        config = "prod-default"
+                    )
+                } else null,
+                audioCtxWindowSamples
+            )
             // R26/REQ — pedido CONSTRUÍDO e inválido ENCERRA: não cai em
             // inferência sem pedido (o takeIf(null) anterior fazia isso).
             val recusaLocal = pedido?.validate()
@@ -987,7 +999,12 @@ class WhisperSessionController(
                         // é aceitável quando o pedido é EQUIVALENTE aos defaults
                         // de produção. Override experimental é recusado de forma
                         // tipada, SEM inferência na configuração errada.
-                        if (!pedidoValido.isProdDefault()) {
+                        // R06b — a JANELA é OTIMIZAÇÃO (audio_ctx proporcional),
+                        // não correção: perdê-la degrada para o default do
+                        // modelo, nunca invalida a transcrição. Por isso o teste
+                        // de equivalência é feito no pedido SEM a janela; um
+                        // contexto literal do lab continua sendo recusado.
+                        if (!LiveAudioCtxWindow.semJanela(pedidoValido).isProdDefault()) {
                             logError(
                                 "lib sem transcribeOwnedReq e pedido com override: recusado (UNSUPPORTED)",
                                 legacy
@@ -997,7 +1014,16 @@ class WhisperSessionController(
                                 "error"
                             )
                         }
-                        logError("transcribeOwnedReq ausente; defaults seguem pela rota legada", legacy)
+                        if (LiveAudioCtxWindow.somenteJanela(pedidoValido)) {
+                            logError(
+                                "transcribeOwnedReq ausente; audio_ctx proporcional a janela " +
+                                    "indisponivel — seguindo com o default do modelo " +
+                                    "(win_samples=${pedidoValido.winSamples})",
+                                legacy
+                            )
+                        } else {
+                            logError("transcribeOwnedReq ausente; defaults seguem pela rota legada", legacy)
+                        }
                         gateway.transcribeOwned(
                             wavPath, language, beamSize, bestOf, wordTimestamps, vadFilter, vadModelPath,
                             binding.nativeOwner, wrapped

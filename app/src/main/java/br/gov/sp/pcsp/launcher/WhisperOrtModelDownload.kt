@@ -62,6 +62,80 @@ object WhisperOrtModelDownload {
     /** URL de download de [nome] do [modelo]. */
     fun urlDe(modelo: String, nome: String): String = "${basePara(modelo)}/${caminhoRemoto(nome)}"
 
+    /**
+     * R131/T02.1 — recusa quando [entradas] não são o conjunto de [modelo].
+     *
+     * O bloqueio da R130 nasceu exatamente disto: a célula do `small` passou
+     * `activeSmall` e deixou o resolvedor de URL no default, que é o **turbo**.
+     * O guard de tamanho recusou o corpo do turbo — trabalho correto para a URL
+     * errada — e o preparo falhou sem dizer "origem ≠ modelo". Aqui a mistura
+     * vira recusa explícita, antes de abrir conexão.
+     *
+     * Devolve `null` quando origem e conjunto vêm do mesmo modelo; senão, o
+     * motivo estável da recusa.
+     */
+    fun incoerencia(
+        modelo: String,
+        entradas: List<WhisperOrtModelCatalog.Entry>,
+    ): String? {
+        val esperado = runCatching { WhisperOrtModelCatalog.conjuntoPara(modelo) }.getOrNull()
+            ?: return "modelo ORT desconhecido: $modelo"
+        val doModelo = esperado.map { it.name }.toSet()
+        val recebidas = entradas.map { it.name }.toSet()
+        if (recebidas != doModelo) {
+            val alheias = (recebidas - doModelo).sorted()
+            return "entradas nao sao do $modelo" +
+                if (alheias.isEmpty()) " (faltam: ${(doModelo - recebidas).sorted()})"
+                else " (alheias: $alheias)"
+        }
+        // Mesmos nomes não bastam: um descritor com bytes/SHA de outro export
+        // seria aceito pelo nome e recusado no meio do download. Os quatro
+        // modelos usam os MESMOS cinco nomes de arquivo (é o layout do export),
+        // então tamanho e SHA são o único discriminante.
+        for (entrada in entradas) {
+            val referencia = esperado.first { it.name == entrada.name }
+            if (entrada.sizeBytes != referencia.sizeBytes ||
+                !entrada.sha256.equals(referencia.sha256, ignoreCase = true)
+            ) {
+                val diferenca = if (entrada.sizeBytes != referencia.sizeBytes) {
+                    "bytes ${entrada.sizeBytes} != ${referencia.sizeBytes}"
+                } else {
+                    "sha256 ${entrada.sha256.take(12)}… != ${referencia.sha256.take(12)}…"
+                }
+                return "${entrada.name}: descritor nao e o de $modelo ($diferenca)"
+            }
+        }
+        return null
+    }
+
+    /**
+     * Baixa o conjunto **do modelo**, com a origem **do mesmo modelo**.
+     *
+     * Esta é a porta que a célula e o produto devem usar: ela monta origem e
+     * entradas a partir de uma única string, então não existe chamada capaz de
+     * pedir `small` com URL de turbo. [baixar] continua existindo com
+     * `urlDe` injetável para os testes de servidor controlado.
+     */
+    fun baixarDoModelo(
+        modelo: String,
+        stagingDir: File,
+        isCancelada: () -> Boolean = { false },
+        onProgresso: (Progresso) -> Unit = { },
+        abrirConexao: (String) -> HttpURLConnection = { URL(it).openConnection() as HttpURLConnection },
+    ): Resultado {
+        val entradas = runCatching { WhisperOrtModelCatalog.conjuntoPara(modelo) }.getOrElse { falha ->
+            return Resultado.Falhou("modelo ORT desconhecido: $modelo (${falha.message})")
+        }
+        incoerencia(modelo, entradas)?.let { return Resultado.Falhou(it) }
+        return baixar(
+            entradas, stagingDir,
+            urlDe = { nome -> urlDe(modelo, nome) },
+            isCancelada = isCancelada,
+            onProgresso = onProgresso,
+            abrirConexao = abrirConexao,
+        )
+    }
+
     /** Progresso observável pela ferramenta. */
     data class Progresso(
         val baixadosTotal: Long,

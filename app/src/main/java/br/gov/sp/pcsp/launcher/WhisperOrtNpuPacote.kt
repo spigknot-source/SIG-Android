@@ -91,6 +91,31 @@ object WhisperOrtNpuPacote {
     const val BYTES_ZIP_ANTERIOR = 677_532_464L
     const val BYTES_CONTEUDO_ANTERIOR = 677_531_596L
 
+    /**
+     * R131/T02.3 — SHA-256 do ZIP **v2** publicado.
+     *
+     * Pinado em `evidencias-rodada101-2026-11-17/comum/PINOS-R101.json`
+     * (`npu_v2.zip_sha256`) e reconferido byte a byte na abertura da R131 em
+     * `D:\tmp\r101\download\sig-whisper-w8a16-sm8550-v2.zip`.
+     *
+     * Existe porque a identidade da sessão usava o SHA do v3 para as DUAS
+     * versões: o recibo da R130 chegou a registrar `v2|9a1b9e9712cc`, quando o
+     * artefato que abriu era o v2 (`ec25399a3c4e…`). A chave de sessão e a
+     * memória de falhas passam a vir do pacote que **abriu**, nunca do contrato
+     * da versão mais nova.
+     */
+    const val SHA256_ZIP_ANTERIOR =
+        "ec25399a3c4ea2911b5142399cee792dc3e6cb5a86a6c1140930b8983bda5a2c"
+
+    /**
+     * SHA-256 do ZIP da versão [versao] — v2 e v3 têm pinos DISTINTOS.
+     *
+     * Versão fora dos dois pinos cai no v3 somente porque [estado] já recusou
+     * qualquer outra; a chave de identidade nunca é montada com SHA emprestado.
+     */
+    fun sha256DoPacote(versao: String): String =
+        if (versao == VERSAO_ANTERIOR) SHA256_ZIP_ANTERIOR else SHA256_ZIP
+
     /** Nome do objeto QAIRT no R2 — só para o plano de download da tela. */
     const val NOME_ZIP_QAIRT = "sig-qairt-arm64-v8a-v1.zip"
 

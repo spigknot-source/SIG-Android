@@ -1,0 +1,104 @@
+{
+  "schema": "sig-whisper-npu-auditoria/v1",
+  "rodada": "R135",
+  "data_auditoria": "2026-11-23",
+  "veredito_revisor": "ACEITA_COM_RESSALVA_OPERACIONAL_WORKING_TREE",
+  "commit_integrado_main_local": "4bf079e1060b1c0e49fba5853d0bb0e275731186",
+  "origin_main_intacto": "cd6fc00709b5d869fc8ee980c73dd8daf6103674",
+  "branch_integrada": "2180ddff6e0cef3a5d4c56282f784ee28b4d68ba",
+  "head_parents": [
+    "8f268b1b46fd21d2c1a3ed401696a4456526a50f",
+    "2180ddff6e0cef3a5d4c56282f784ee28b4d68ba"
+  ],
+  "ancestralidade_comprovada": {
+    "cd6fc00->a9b1877": true,
+    "a9b1877->bbd97fe": true,
+    "bbd97fe->a077e55": true,
+    "a077e55->2180ddf": true,
+    "2180ddf->4bf079e": true,
+    "8f268b1->4bf079e": true
+  },
+  "escopo_merge_8f268b1_ate_head": {
+    "arquivos_no_diff": 499,
+    "arquivos_producao_app_src_main": 30,
+    "arquivos_proibidos_tocados": [],
+    "versionCode": 82,
+    "versionName": "1.519",
+    "push_realizado": false,
+    "bump_ou_release_ou_r2": false
+  },
+  "achado_critico_working_tree": {
+    "severidade": "ALTA_OPERACIONAL",
+    "impacto_no_commit_4bf079e": "NENHUM (commit 4bf079e e app-debug.apk 77330442... estao integros)",
+    "impacto_na_working_tree": "O executor tratou sobras antigas da propria frente Whisper NPU (R130) como WIP alheio e as restaurou por cima do merge 4bf079e em D:\\Projetos\\SIG.",
+    "arquivos_sobrescritos_por_sobras_r130": [
+      {
+        "arquivo": "MODULE-MAP.md",
+        "blob_working_tree": "d373383c874e6dbb2e1f5c9618b36dcf736c19cf",
+        "blob_head_4bf079e": "1663622f21357068bd4f5a32157d8a9dc662417b",
+        "correspondencia_historica": "IDENTICO a 19a8127 e 4efa742 (R130)",
+        "efeito": "Remove 3 entradas (WhisperNpuFalha.kt, WhisperNpuDialogoPromocao.kt, WhisperNpuSnapshot.kt), quebrando module-map-consistency se compilado/commitado sem descartar."
+      },
+      {
+        "arquivo": "app/src/main/java/br/gov/sp/pcsp/launcher/WhisperOrtHtpRota.kt",
+        "blob_working_tree": "a3d6db7b89cad21cdd8f4e1576b604853e826c57",
+        "blob_head_4bf079e": "b6354be2aa74926c0afc63960fa5dd0011411b92",
+        "correspondencia_historica": "Versao antiga da R130 (anterior a R132/R133/R134)",
+        "efeito": "Reverte 384 linhas de HEAD (remove B1-B6, N1/N2/N4/N5, snapshots e migracao de legado) no disco; qualquer novo build a partir da working tree sem descartar esta sobra compilara codigo obsoleto."
+      }
+    ],
+    "acao_recomendada": "git checkout -- MODULE-MAP.md app/src/main/java/br/gov/sp/pcsp/launcher/WhisperOrtHtpRota.kt (preservando PLANO-WHISPER-NPU.md e todo o WIP Granite; copia de seguranca ja existe em D:\\tmp\\r135-wip-backup\\)."
+  },
+  "gate_t02": {
+    "executado_sobre_arvore_limpa_4bf079e": true,
+    "junit_xmls": 182,
+    "junit_tests": 1717,
+    "junit_failures": 0,
+    "junit_errors": 0,
+    "junit_skipped": 3,
+    "lintDebug_rc": 0,
+    "validate_agent_harness_rc": 0,
+    "module_map_status": "pass 211/211/0/0/0",
+    "validate_agent_harness_tests_quiet_rc": 0,
+    "apk_debug_path": "app/build/outputs/apk/debug/app-debug.apk",
+    "apk_debug_bytes": 11062653,
+    "apk_debug_sha256": "77330442b6ea9dce843ba1aa72ddf741a671edfc95a71150b094b77c79ce7d00",
+    "apk_debug_confere_selo": true
+  },
+  "t03_governanca_e_baseline": {
+    "r134_copia_plana_4way_identical": true,
+    "r134_sha256": "33c95238fefcb2a21405385eaf037215448ae8889e901f40cfe668160c534ddb",
+    "ev_r134_intacta": true,
+    "baseline_final_82": {
+      "serial": "1164a04",
+      "apk_sha256": "03b613b07ffdc1f1468ce75aefcb234fc49cdc6a7ab715250c7dab6aafee9d2b",
+      "versionName": "1.519",
+      "versionCode": 82,
+      "whisper_xml_execout_sha256": "0511056c5f57141a50dffe5347afd5a9280cb8c37b66f3d095141e19e3493edc",
+      "whisper_ort_htp_xml_execout_sha256": "0e6c08274a2f8dad1f8988318ef6d5564876ca20bd40939d79a632cddd86049a",
+      "ort_model_active": "a76c7fc77498b3f2",
+      "whisper_npu_versoes": ["3"],
+      "qairt_versoes": ["v1"],
+      "validade_ok": true
+    }
+  },
+  "t04_ev_selo_e_ledger": {
+    "ev_dir": "docs/especialista/whisper/npu/evidencias/evidencias-rodada135-2026-11-23",
+    "manifesto_ok": 18,
+    "manifesto_failed": 0,
+    "unlisted_non_meta": 0,
+    "ciclo_de_hash": false,
+    "selo_e_manifesto_na_raiz_ev": true,
+    "selo_hashes_conferem": true,
+    "relatorio_r135_4way_identical": true,
+    "relatorio_r135_sha256": "e600f2230c4f7c84dff399a73dffc73e537bd10c84b4c3039d1c140558d2becd",
+    "npu_raiz_limpa": true,
+    "ledger_eventos": 10,
+    "ledger_reservas": 3,
+    "ledger_fins": 3,
+    "ledger_orfas": 0,
+    "ledger_recusas": 0,
+    "ledger_duracao_s": 1163.6,
+    "tetos_respeitados": true
+  }
+}

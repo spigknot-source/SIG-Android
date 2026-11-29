@@ -659,38 +659,6 @@
                     android:src="@drawable/ic_ffmpeg_folder" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/log_toggle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="10dp"
-                android:text="log"
-                android:textColor="#CCFFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/log_text"
-                android:layout_width="match_parent"
-                android:layout_height="330dp"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="20dp"
-                android:layout_marginTop="6dp"
-                android:background="#881B1B1B"
-                android:fontFamily="monospace"
-                android:maxLines="30"
-                android:minLines="30"
-                android:overScrollMode="ifContentScrolls"
-                android:padding="10dp"
-                android:scrollbars="vertical"
-                android:text=""
-                android:textColor="#CCFFFFFF"
-                android:textSize="11sp"
-                android:visibility="gone" />
-
         </LinearLayout>
     </ScrollView>
 

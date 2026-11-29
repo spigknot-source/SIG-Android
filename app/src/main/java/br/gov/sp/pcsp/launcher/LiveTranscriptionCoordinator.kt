@@ -36,6 +36,12 @@ class LiveTranscriptionCoordinator<T>(
     /** R7/E3: planejador de janelas (VAD segmentando intervalos) — null = blocos
      * fixos de [chunkSamples]. */
     planner: LiveWindowPlanner? = null,
+    /**
+     * R03/Frente B — suporte opcional a prévia *latest-only* fora do spool.
+     * Objeto de opções explícito (não lambda opcional — vacina R02).
+     * `null` = prévia desligada (comportamento R02).
+     */
+    preview: LivePcmPipeline.PreviewConfig? = null,
 ) {
 
     private val bufferBytes = readBufferBytes.coerceAtLeast(2)
@@ -52,6 +58,7 @@ class LiveTranscriptionCoordinator<T>(
         maxConsecutiveZeroReads = maxConsecutiveZeroReads,
         contextSamples = contextSamples,
         planner = planner,
+        previewConfig = preview,
         listener = object : LivePcmPipeline.Listener<T> {
             override fun onChunkProcessed(chunk: LivePcmPipeline.Chunk, result: T?, ok: Boolean) =
                 deliver(chunk, result, ok)

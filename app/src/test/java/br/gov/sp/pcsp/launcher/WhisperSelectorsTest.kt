@@ -166,4 +166,74 @@ class WhisperSelectorsTest {
         assertEquals("VAD: Silero GPU (1)", LocalVad.Selection(LocalVad.Mode.SILERO_GPU, 1).label)
         assertEquals("VAD: WebRTC (3)", LocalVad.Selection(LocalVad.Mode.WEBRTC, 3).label)
     }
-}
+
+    @Test
+    fun `escolha por modelo libera a NPU dos menores com pacote verificado`() {
+        assertEquals(
+            WhisperSelectors.Choice.READY,
+            WhisperSelectors.choiceParaModelo("whisper-tiny", WhisperSelectors.Hardware.NPU, true, 0, floatPronto = true),
+        )
+        assertEquals(
+            WhisperSelectors.Choice.DOWNLOAD,
+            WhisperSelectors.choiceParaModelo("whisper-tiny", WhisperSelectors.Hardware.NPU, true, 0, floatPronto = false),
+        )
+        assertEquals(
+            WhisperSelectors.Choice.ROTA_INVALIDA,
+            WhisperSelectors.choiceParaModelo("whisper-base", WhisperSelectors.Hardware.HYBRID, true, 0, floatPronto = true),
+        )
+        // R130/T03 — o small passou a executar: sem o pacote dele a escolha é
+        // DOWNLOAD (não "modelo sem NPU"), e com o pacote é READY.
+        assertEquals(
+            WhisperSelectors.Choice.DOWNLOAD,
+            WhisperSelectors.choiceParaModelo("whisper-small", WhisperSelectors.Hardware.NPU, true, 0, floatPronto = false),
+        )
+        assertEquals(
+            WhisperSelectors.Choice.READY,
+            WhisperSelectors.choiceParaModelo("whisper-small", WhisperSelectors.Hardware.NPU, true, 0, floatPronto = true),
+        )
+        assertEquals(
+            WhisperSelectors.Choice.UNSUPPORTED_MODEL,
+            WhisperSelectors.choiceParaModelo(
+                "whisper-small", WhisperSelectors.Hardware.NPU, true, 0, floatPronto = true,
+                executaveis = setOf("whisper-tiny", "whisper-base", "whisper-large-v3-turbo"),
+            ),
+        )
+        assertEquals(
+            WhisperSelectors.Choice.UNSUPPORTED_SOC,
+            WhisperSelectors.choiceParaModelo("whisper-tiny", WhisperSelectors.Hardware.NPU, false, 0, floatPronto = true),
+        )
+        // Turbo mantém a regra da R126: NPU exige v3, NPU->CPU aceita v2.
+        assertEquals(
+            WhisperSelectors.Choice.READY,
+            WhisperSelectors.choiceParaModelo("whisper-large-v3-turbo", WhisperSelectors.Hardware.HYBRID, true, 2, floatPronto = false),
+        )
+        assertEquals(
+            WhisperSelectors.Choice.DOWNLOAD,
+            WhisperSelectors.choiceParaModelo("whisper-large-v3-turbo", WhisperSelectors.Hardware.NPU, true, 2, floatPronto = false),
+        )
+    }
+
+    @Test
+    fun `hardware efetivo do menor usa o pacote dele e recusa a hibrida`() {
+        val salvo = WhisperSelectors.Hardware.NPU
+        assertEquals(
+            WhisperSelectors.Hardware.NPU,
+            WhisperSelectors.effectiveParaModelo(salvo, true, "whisper-tiny", 0, floatPronto = true),
+        )
+        assertEquals(
+            WhisperSelectors.Hardware.CPU,
+            WhisperSelectors.effectiveParaModelo(salvo, true, "whisper-tiny", 0, floatPronto = false),
+        )
+        assertEquals(
+            WhisperSelectors.Hardware.CPU,
+            WhisperSelectors.effectiveParaModelo(WhisperSelectors.Hardware.HYBRID, true, "whisper-base", 0, floatPronto = true),
+        )
+        assertEquals(
+            WhisperSelectors.Hardware.NPU,
+            WhisperSelectors.effectiveParaModelo(null, true, "whisper-tiny", 0, floatPronto = true),
+        )
+        assertEquals(
+            WhisperSelectors.Hardware.CPU,
+            WhisperSelectors.effectiveParaModelo(null, true, "whisper-tiny", 0, floatPronto = false),
+        )
+    }}

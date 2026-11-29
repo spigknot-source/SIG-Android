@@ -32,6 +32,13 @@ class WhisperOrtSessionCache(
      * `null` mantém o caminho antigo (testes e provas com backend injetado).
      */
     private val abrirPorRota: ((String, File, File, File, Int) -> WhisperOrtBackend)? = null,
+    /**
+     * R129/T03c — fábrica por rota COM a chave, para o despacho decidir pelo
+     * MODELO efetivo (não pelo modelo do botão) e abrir o backend do pacote do
+     * modelo (float nos menores, W8A16 no turbo). Quando presente, tem
+     * precedência sobre [abrirPorRota]; `null` mantém o caminho anterior.
+     */
+    private val abrirPorRotaComChave: ((Key, File, File, File, Int) -> WhisperOrtBackend)? = null,
     private val open: (WhisperOrtBackend) -> Unit = { backend ->
         (backend as? WhisperOrtSession)?.open()
     },
@@ -59,9 +66,28 @@ class WhisperOrtSessionCache(
         val melBins: Int = WhisperOrtFrontend.N_MELS,
         /** Rota do backend (`htp`/`cpu`): sessões de rotas distintas nunca se misturam. */
         val rota: String = WhisperOrtHtpAdmissao.ROTA_CPU,
+        /**
+         * R130/T02 — identidade do artefato **NPU** (`IdentidadeNpu.chave`:
+         * modelo|SoC|versão|SHA do ZIP). Vazia na CPU pura. Sem ela, trocar o
+         * contexto NPU (pacote revalidado, versão nova, SoC diferente) reusava a
+         * mesma sessão em cache — a R129 apontou exatamente isso.
+         */
+        val npu: String = "",
+        /**
+         * R133/T02 (B1) — SNAPSHOT congelado na admissão: manifesto, diretório,
+         * versão, SHA-256 inteiro de cada item e a geração do diretório.
+         *
+         * A fábrica abre **este** snapshot, nunca `dirAtivo`: entre a admissão e
+         * a abertura o diretório podia virar a versão seguinte, e a chave v2
+         * abria arquivos do `raiz/3`. [WhisperNpuSnapshot.verificar] é chamado no
+         * caminho real (admissão do turbo e dos menores) e é ele que produz este
+         * valor. `null` mantém o caminho anterior (CPU/testes com backend
+         * injetado).
+         */
+        val snapshot: WhisperNpuSnapshot.Verificado? = null,
     ) {
         fun asString(): String =
-            "$engine/$provider/$runtime/$model/$revision/cfg$configHash/t$threads/pkg$packageVersion/mel$melBins/rota$rota"
+            "$engine/$provider/$runtime/$model/$revision/cfg$configHash/t$threads/pkg$packageVersion/mel$melBins/rota$rota/npu$npu"
 
         companion object {
             /**
@@ -77,6 +103,8 @@ class WhisperOrtSessionCache(
                 runtime: String = WhisperOrtTranscriptionProducer.DEFAULT_RUNTIME,
                 config: WhisperOrtGenerationConfig = WhisperOrtGenerationConfig.frozenExport(),
                 rota: String = WhisperOrtHtpAdmissao.ROTA_CPU,
+                npu: String = "",
+                snapshot: WhisperNpuSnapshot.Verificado? = null,
             ): Key = keyFor(
                 identity = pacote.identity,
                 packageVersion = pacote.versionKey,
@@ -84,6 +112,8 @@ class WhisperOrtSessionCache(
                 config = config,
                 threads = threads,
                 rota = rota,
+                npu = npu,
+                snapshot = snapshot,
             )
         }
     }
@@ -149,7 +179,39 @@ class WhisperOrtSessionCache(
     /** Motivo da última recusa de abertura (a causa não pode desaparecer). */
     @Volatile
     private var ultimaRecusa: String? = null
+
+    /** R133/T02 (B4) — a última recusa foi de CARREGAR o runtime (tipo do erro). */
+    private var ultimaRecusaRuntime = false
+
+    private fun tipoEhRuntime(failure: Throwable): Boolean =
+        failure is LinkageError || failure is UnsatisfiedLinkError || failure is NoClassDefFoundError
     private var lastOpenMillis = 0L
+
+    /**
+     * R133/T02 (B1) — divergência entre a chave e o snapshot congelado.
+     *
+     * Duas causas, ambas tipadas (prefixo `RecusaIdentidade`, que o produtor usa
+     * para replanejar sem contar falha):
+     *
+     * 1. o diretório do snapshot já não é o que foi verificado (geração);
+     * 2. a versão que a identidade NPU da chave nomeia não é a do manifesto do
+     *    snapshot (`npu = modelo|SoC|vX|sha`) — a chave v2 não abre o `raiz/3`.
+     */
+    private fun conferirSnapshotNaAbertura(
+        chave: Key,
+        snapshot: WhisperNpuSnapshot.Verificado,
+    ): String? {
+        if (snapshot.mudou()) {
+            return "RecusaIdentidade:snapshot:geracao:${snapshot.dir.name}:${snapshot.geracao.assinatura.take(12)}"
+        }
+        if (chave.npu.isNotBlank()) {
+            val versaoDaChave = chave.npu.split('|').getOrNull(2)?.removePrefix("v")
+            if (versaoDaChave != null && versaoDaChave != snapshot.manifesto.versao) {
+                return "RecusaIdentidade:snapshot:versao:chave=v$versaoDaChave:snapshot=v${snapshot.manifesto.versao}"
+            }
+        }
+        return null
+    }
 
     /**
      * Pega um lease para [key], abrindo se necessário.
@@ -221,17 +283,35 @@ class WhisperOrtSessionCache(
             entries.remove(idle.key)
         }
         val inicio = clock()
+        // R133/T02 (B1) — a abertura usa o SNAPSHOT congelado da chave, nunca o
+        // diretório ATIVO do disco: entre a admissão e a abertura o `raiz/3`
+        // podia aparecer e a chave v2 abria os arquivos do v3 (e o inverso). A
+        // divergência vira recusa TIPADA (`RecusaIdentidade:...`), que o produtor
+        // transforma em replanejamento da CPU do MESMO pedido.
+        val snapshot = chave.snapshot
+        if (snapshot != null) {
+            val recusa = conferirSnapshotNaAbertura(chave, snapshot)
+            if (recusa != null) {
+                refusals++
+                ultimaRecusa = recusa
+                return recusa
+            }
+        }
         // factory PODE lançar: antes isso escapava do acquire e virava exceção
         // fora do try do produtor, sem falha tipada por job.
         val criado = try {
+            val comChave = abrirPorRotaComChave
             val porRota = abrirPorRota
-            if (porRota != null) {
+            if (comChave != null) {
+                comChave(chave, encoder, decoder, decoderWithPast, chave.threads)
+            } else if (porRota != null) {
                 porRota(chave.rota, encoder, decoder, decoderWithPast, chave.threads)
             } else {
                 factory(encoder, decoder, decoderWithPast, chave.threads)
             }
         } catch (failure: Throwable) {
             refusals++
+            ultimaRecusaRuntime = tipoEhRuntime(failure)
             ultimaRecusa = "factory: " + failure.javaClass.simpleName + ": " + failure.message
             return ultimaRecusa
         }
@@ -246,6 +326,7 @@ class WhisperOrtSessionCache(
         } catch (failure: Throwable) {
             runCatching { criado.close() }
             refusals++
+            ultimaRecusaRuntime = tipoEhRuntime(failure)
             ultimaRecusa = "open: " + failure.javaClass.simpleName + ": " + failure.message
             false
         }
@@ -302,7 +383,17 @@ class WhisperOrtSessionCache(
      */
     sealed class Aquisicao {
         data class Ok(val lease: Lease) : Aquisicao()
-        data class Recusada(val motivo: String) : Aquisicao()
+        data class Recusada(
+            val motivo: String,
+            /**
+             * R133/T02 (B4) — a recusa veio de CARREGAR o runtime compartilhado?
+             *
+             * O tipo da exceção não viaja no texto da recusa; esta flag é o que
+             * permite ao produtor mandar a falha para `falhas:runtime` (sem
+             * desligar o modelo) em vez de `falhas:<modelo>`.
+             */
+            val runtime: Boolean = false,
+        ) : Aquisicao()
     }
 
     /**
@@ -320,9 +411,12 @@ class WhisperOrtSessionCache(
         runtime: String = WhisperOrtTranscriptionProducer.DEFAULT_RUNTIME,
         config: WhisperOrtGenerationConfig = WhisperOrtGenerationConfig.frozenExport(),
         rota: String = WhisperOrtHtpAdmissao.ROTA_CPU,
+        npu: String = "",
+        snapshot: WhisperNpuSnapshot.Verificado? = null,
     ): Aquisicao {
         val chave = Key.fromPackage(
             pacote = pacote, threads = threads, runtime = runtime, config = config, rota = rota,
+            npu = npu, snapshot = snapshot,
         )
         lock.lock()
         try {
@@ -342,7 +436,7 @@ class WhisperOrtSessionCache(
             }
             misses++
             val causa = abrirEntrada(chave, pacote.versionKey, pacote.encoder, pacote.decoder, pacote.decoderWithPast)
-            if (causa != null) return Aquisicao.Recusada(causa)
+            if (causa != null) return Aquisicao.Recusada(causa, runtime = ultimaRecusaRuntime)
             val entrada = entries[chave]
                 ?: return Aquisicao.Recusada("sessão sumiu após abertura")
             val token = nextToken++
@@ -472,6 +566,8 @@ class WhisperOrtSessionCache(
             config: WhisperOrtGenerationConfig,
             threads: Int,
             rota: String = WhisperOrtHtpAdmissao.ROTA_CPU,
+            npu: String = "",
+            snapshot: WhisperNpuSnapshot.Verificado? = null,
         ): Key = Key(
             engine = "ORT",
             provider = identity.provider,
@@ -487,6 +583,8 @@ class WhisperOrtSessionCache(
             melBins = runCatching { WhisperOrtModelCatalog.melBinsPara(identity.model) }
                 .getOrDefault(WhisperOrtFrontend.N_MELS),
             rota = rota,
+            npu = npu,
+            snapshot = snapshot,
         )
 
         /** Hash curto e estável da configuração de geração. */

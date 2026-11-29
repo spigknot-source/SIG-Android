@@ -1,0 +1,206 @@
+{
+ "bloco6_cauda": {
+  "cena": "LIVE",
+  "classe": "T09OrtLiveTest",
+  "combos": [
+   {
+    "hw": "CPU",
+    "model": "tiny"
+   },
+   {
+    "hw": "NPU",
+    "model": "tiny"
+   },
+   {
+    "hw": "CPU",
+    "model": "base"
+   },
+   {
+    "hw": "NPU",
+    "model": "base"
+   },
+   {
+    "hw": "CPU",
+    "model": "small"
+   },
+   {
+    "hw": "NPU",
+    "model": "small"
+   },
+   {
+    "hw": "NPU",
+    "model": "turbo"
+   }
+  ],
+  "fixtures": [
+   "F-LIVE-C4.pcm",
+   "F-LIVE-C5.pcm"
+  ],
+  "nota": "Bloco 6.1: Parar no meio da frase final; vereditos CAUDA_OK/PERDIDA/PARCIAL/DUPLICADA (DUPLICADA so em C5); Cancelar -> CAUDA_DESCARTADA. 1 rep nos rapidos (orcamento; reps 2-3 = NAO_MEDIDO retomavel). outdir=06-oraculos.",
+  "outdir": "06-oraculos",
+  "reps_rapido": 1,
+  "stop": "parar"
+ },
+ "bloco6_disjuntor": {
+  "cena": "LIVE",
+  "classe": "T09OrtLiveTest",
+  "combos": [
+   {
+    "hw": "CPU",
+    "model": "small"
+   },
+   {
+    "hw": "CPU",
+    "model": "turbo"
+   }
+  ],
+  "fixtures": [
+   "F-LIVE-C5.pcm"
+  ],
+  "nota": "Bloco 6.4: disjuntor com histerese; previas descartadas, preview_failures, ema_preview_ms; definitivas continuam saindo.",
+  "outdir": "06-oraculos",
+  "strategy": "c2"
+ },
+ "bloco6_scroll": {
+  "cena": "LIVE",
+  "classe": "T09OrtLiveTest",
+  "combos": [
+   {
+    "hw": "NPU",
+    "model": "tiny"
+   }
+  ],
+  "fixtures": [
+   "F-LIVE-C5.pcm"
+  ],
+  "nota": "Bloco 6.5: scroll com overflow real (contentHeight>viewHeight), rolar para cima, medir scrollY em >=10 atualizacoes. Amostras 1Hz ja trazem scroll_y/altura.",
+  "outdir": "06-oraculos"
+ },
+ "bloco6_visual": {
+  "cena": "LIVE",
+  "classe": "T09OrtLiveTest",
+  "combos": [
+   {
+    "hw": "NPU",
+    "model": "base"
+   }
+  ],
+  "fixtures": [
+   "F-LIVE-C5.pcm"
+  ],
+  "nota": "Bloco 6.6: distincao visual (spans #FFB8F7FF normal x #88B8F7FF italico) + parcial intra-decode distinta do confirmado; screenshot via driver (screencap) + spans das amostras.",
+  "outdir": "06-oraculos"
+ },
+ "bloco6_visual_longo": {
+  "cena": "LIVE",
+  "classe": "T09OrtLiveTest",
+  "combos": [
+   {
+    "hw": "CPU",
+    "model": "tiny"
+   },
+   {
+    "hw": "NPU",
+    "model": "base"
+   }
+  ],
+  "fixtures": [
+   "F-LIVE-C5.pcm"
+  ],
+  "nota": "Bloco 6.7: sessao longa 5 min (loop de C5 ou F-LONGO.pcm). PSS inicial/pico/final, temperatura, thermal_status, fila, balanced, perdidas, stop_finalize_ms, tres relogios.",
+  "outdir": "06-oraculos"
+ },
+ "bloco7_perfis": {
+  "cena": "LIVE",
+  "classe": "T09OrtLiveTest",
+  "combos": [
+   {
+    "hw": "CPU",
+    "model": "base"
+   },
+   {
+    "hw": "NPU",
+    "model": "base"
+   },
+   {
+    "hw": "NPU",
+    "model": "turbo"
+   }
+  ],
+  "fixtures": [
+   "c1_75s.pcm",
+   "F-LIVE-C5.pcm"
+  ],
+  "nota": "Bloco 7: matriz B0 x C1 x C2 x C2_700, uma linha por perfil. strategy varia por celula. outdir=07-perfis.",
+  "outdir": "07-perfis",
+  "strategies": [
+   "b0",
+   "c1",
+   "c2",
+   "c2_700"
+  ]
+ },
+ "bloco8_texto": {
+  "cena": "TEXTO",
+  "classe": "T09OrtFluxosTest",
+  "cenarios": [
+   "S01",
+   "S02",
+   "S03",
+   "S04",
+   "S05",
+   "S06",
+   "S07",
+   "S08",
+   "S09",
+   "S10"
+  ],
+  "nota": "Bloco 8: integridade do texto no ORT (protocolo T03, oraculo de 6 fontes, >=3 reps). S07 = BLOQUEADO no runner (kill-9 via host). outdir=08-texto.",
+  "outdir": "08-texto",
+  "reps": 3
+ },
+ "bloco9_silencio": {
+  "cena": "SILENCIO",
+  "classe": "T09OrtFluxosTest",
+  "combos": [
+   {
+    "hw": "CPU",
+    "model": "tiny"
+   },
+   {
+    "hw": "NPU",
+    "model": "tiny"
+   },
+   {
+    "hw": "CPU",
+    "model": "base"
+   },
+   {
+    "hw": "NPU",
+    "model": "base"
+   },
+   {
+    "hw": "CPU",
+    "model": "small"
+   },
+   {
+    "hw": "NPU",
+    "model": "small"
+   },
+   {
+    "hw": "CPU",
+    "model": "turbo"
+   },
+   {
+    "hw": "NPU",
+    "model": "turbo"
+   }
+  ],
+  "nota": "Bloco 9: F-SILENCIO x 4 modelos x CPU/NPU x arquivo/branco/vermelho, 1 rep (orcamento; 2a rep = NAO_MEDIDO retomavel). Texto nao vazio = rotulo por modelo. outdir=09-silencio. AJUSTE 2026-11-27: rota ARQUIVO apenas (headless ORT, estavel); rotas branco/vermelho = NAO_MEDIDO (runner TELA/BRANCO falhou apos 600s em BLOCO9; retomavel).",
+  "outdir": "09-silencio",
+  "reps": 1,
+  "rotas": [
+   "arquivo"
+  ]
+ }
+}

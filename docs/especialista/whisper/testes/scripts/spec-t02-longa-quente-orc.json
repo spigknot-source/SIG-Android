@@ -1,0 +1,110 @@
+[
+  {
+    "run_id": "lq-base-cpu-padrao",
+    "fixture": "F-LONGO.wav",
+    "model": "base",
+    "backend": "cpu",
+    "perfil": "padrao",
+    "reps": 5,
+    "warmupRep": 2,
+    "cold": 1,
+    "timeout_ms": 2700000,
+    "prazo_s": 2700
+  },
+  {
+    "run_id": "lq-base-vulkan-padrao",
+    "fixture": "F-LONGO.wav",
+    "model": "base",
+    "backend": "vulkan",
+    "perfil": "padrao",
+    "reps": 5,
+    "warmupRep": 2,
+    "cold": 1,
+    "timeout_ms": 2700000,
+    "prazo_s": 2700
+  },
+  {
+    "run_id": "lq-small-cpu-padrao",
+    "fixture": "F-LONGO.wav",
+    "model": "small",
+    "backend": "cpu",
+    "perfil": "padrao",
+    "reps": 5,
+    "warmupRep": 2,
+    "cold": 1,
+    "timeout_ms": 2700000,
+    "prazo_s": 2700
+  },
+  {
+    "run_id": "lq-small-vulkan-padrao",
+    "fixture": "F-LONGO.wav",
+    "model": "small",
+    "backend": "vulkan",
+    "perfil": "padrao",
+    "reps": 5,
+    "warmupRep": 2,
+    "cold": 1,
+    "timeout_ms": 2700000,
+    "prazo_s": 2700
+  },
+  {
+    "run_id": "lq-tiny-cpu-padrao",
+    "fixture": "F-LONGO.wav",
+    "model": "tiny",
+    "backend": "cpu",
+    "perfil": "padrao",
+    "reps": 5,
+    "warmupRep": 2,
+    "cold": 1,
+    "timeout_ms": 2700000,
+    "prazo_s": 2700
+  },
+  {
+    "run_id": "lq-tiny-opencl-padrao",
+    "fixture": "F-LONGO.wav",
+    "model": "tiny",
+    "backend": "opencl",
+    "perfil": "padrao",
+    "reps": 3,
+    "warmupRep": 2,
+    "cold": 1,
+    "timeout_ms": 2700000,
+    "prazo_s": 2700
+  },
+  {
+    "run_id": "lq-tiny-vulkan-padrao",
+    "fixture": "F-LONGO.wav",
+    "model": "tiny",
+    "backend": "vulkan",
+    "perfil": "padrao",
+    "reps": 5,
+    "warmupRep": 2,
+    "cold": 1,
+    "timeout_ms": 2700000,
+    "prazo_s": 2700
+  },
+  {
+    "run_id": "lq-v3Turbo-cpu-padrao",
+    "fixture": "F-LONGO.wav",
+    "model": "v3Turbo",
+    "backend": "cpu",
+    "perfil": "padrao",
+    "reps": 3,
+    "warmupRep": 2,
+    "cold": 1,
+    "timeout_ms": 2700000,
+    "prazo_s": 2700
+  },
+  {
+    "run_id": "lq-v3Turbo-vulkan-padrao",
+    "fixture": "F-LONGO.wav",
+    "model": "v3Turbo",
+    "backend": "vulkan",
+    "perfil": "padrao",
+    "reps": 3,
+    "warmupRep": 2,
+    "cold": 1,
+    "timeout_ms": 2700000,
+    "prazo_s": 2700
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "bloco": "B2 - troca rapida de modelo/backend/rota (12 passos internos, sem force-stop). Sequencia: tiny->base->small->tiny->v3Turbo->tiny, backend 0<->1, ARQUIVO->VERMELHO(cancel)->BRANCO->ARQUIVO->VERMELHO(parar).",
+  "celulas": [
+    {
+      "cena": "TRANSICAO",
+      "extras": {
+        "livePcm": "F-LIVE-C4.pcm",
+        "pcm": "F-CURTO.wav"
+      },
+      "reps": 1,
+      "run_id": "t5-transicao",
+      "timeout_ms": 2400000
+    }
+  ]
+}

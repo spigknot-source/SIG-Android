@@ -29,10 +29,10 @@ class WhisperOrtTranscriptionProducer(
     private val tokenizer: WhisperOrtTokenizer,
     private val runtimeVersion: String = DEFAULT_RUNTIME,
     private val clock: () -> Long = { System.nanoTime() },
-    /** Chamado quando a rota HTP falhou: desliga a rota e conta a falha. */
-    private val aoFalharHtp: (String) -> Unit = { },
+    /** Chamado quando a rota HTP falhou: (motivo, identidade NPU do pedido). */
+    private val aoFalharHtp: (String, String, WhisperNpuFalha.Fase) -> Unit = { _, _, _ -> },
     /** Chamado quando uma transcrição INTEIRA terminou na rota HTP. */
-    private val aoSucessoHtp: () -> Unit = { },
+    private val aoSucessoHtp: (String) -> Unit = { },
 ) {
 
     /**
@@ -48,8 +48,26 @@ class WhisperOrtTranscriptionProducer(
         val policy: WhisperOrtGenerationPolicy,
         val threads: Int = WhisperOrtSession.DEFAULT_THREADS,
         val isCancelled: () -> Boolean = { false },
+        /** R02/Frente B — parcial intra-decode do gerador (throttle ~200 ms).
+         * `null` = sem streaming (arquivo e callers legados, sem custo extra). */
+        val onPartialText: ((String) -> Unit)? = null,
         /** Rota pedida na admissão (`htp`/`cpu`) — a fábrica do cache decide o backend. */
         val rota: String = WhisperOrtHtpAdmissao.ROTA_CPU,
+        /**
+         * R130/T02 — identidade do artefato **NPU** (modelo|SoC|versão|SHA).
+         *
+         * Separada da identidade do pacote ORT (tokenizer/vocab/config e arquivos
+         * da CPU): a sessão em cache é do artefato NPU que rodou, e a memória de
+         * falhas é por identidade — não por processo nem por versão solta.
+         */
+        val identidadeNpu: String = "",
+        /**
+         * R133/T02 (B1) — snapshot do pacote NPU congelado na admissão.
+         *
+         * Vai para a chave do cache e é o que a fábrica abre. Sem ele a abertura
+         * cairia em `dirAtivo`, que muda de versão entre a admissão e a sessão.
+         */
+        val snapshotNpu: WhisperNpuSnapshot.Verificado? = null,
     )
 
     /** Desfecho do produtor. Nenhum valor implica sucesso por omissão. */
@@ -63,10 +81,44 @@ class WhisperOrtTranscriptionProducer(
             val attempt: Long,
             /** Rota que REALMENTE produziu o texto (`htp`/`cpu`). */
             val rotaEfetiva: String = WhisperOrtHtpAdmissao.ROTA_CPU,
+            /**
+             * R130/T02 — quando o texto veio de um **replay na CPU** depois de
+             * limite de cache, o motivo (`limite:<posicao>`). `null` no percurso
+             * normal; o recibo usa isto para não chamar o replay de NPU.
+             */
+            val replay: String? = null,
+            /** Identidade NPU do pedido (vazia na CPU pura). */
+            val identidadeNpu: String = "",
+        ) : Outcome()
+
+        /**
+         * R130/T02 — o cache self encheu (posição 199) e o modelo não oferece
+         * `NPU→CPU`. **Não** é falha de HTP: a transcrição é preservada pelo
+         * replay na CPU, que tem recibo próprio.
+         */
+        data class Capacidade(
+            val jobId: String,
+            val attempt: Long,
+            val motivo: String,
+            val identidadeNpu: String = "",
         ) : Outcome()
 
         /** Sessão ocupada por outro compute: recusa-se a rodar em paralelo. */
         data class Busy(val jobId: String, val attempt: Long, val reason: String) : Outcome()
+
+        /**
+         * R132/T02 — a rota recusou **tipadamente** a identidade congelada (ex.:
+         * a geração do diretório mudou entre a admissão e a abertura). Não é
+         * falha de pacote nem de runtime: o pedido é replanejado para a CPU pela
+         * mesma porta do replay de capacidade, e o contador da identidade não é
+         * tocado.
+         */
+        data class Replanejado(
+            val jobId: String,
+            val attempt: Long,
+            val motivo: String,
+            val identidadeNpu: String = "",
+        ) : Outcome()
 
         /**
          * Cancelamento conhecido antes/durante a carga.
@@ -83,6 +135,13 @@ class WhisperOrtTranscriptionProducer(
             val error: String,
             /** `true` quando a causa é da ROTA HTP (então cabe a CPU). */
             val origemHtp: Boolean = false,
+            /**
+             * R133/T02 (B4) — FASE da falha, para o contador escolher a chave
+             * certa: carregar o runtime vai para `falhas:runtime`; abrir/rodar o
+             * grafo é do PACOTE. Derivada do TIPO do erro na origem, nunca do
+             * texto da mensagem.
+             */
+            val fase: WhisperNpuFalha.Fase = WhisperNpuFalha.Fase.ABRIR_GRAFO,
         ) : Outcome()
     }
 
@@ -103,10 +162,48 @@ class WhisperOrtTranscriptionProducer(
             return executar(pacote, request, WhisperOrtHtpAdmissao.ROTA_CPU)
         }
         val primeira = executar(pacote, request, request.rota)
+        // R130/T02 — limite de cache: o modelo não tem rota NPU→CPU, mas a
+        // transcrição NÃO pode ser perdida nem truncada. O MESMO pedido é refeito
+        // do zero na CPU (chave de CPU distinta), SEM desligar a NPU e SEM contar
+        // falha HTP — é capacidade esperada do contrato, não defeito de pacote.
+        if (primeira is Outcome.Capacidade) {
+            if (request.isCancelled()) {
+                return Outcome.Cancelled(request.jobId, request.attempt, zeroOpen = false)
+            }
+            val replay = executar(pacote, request, WhisperOrtHtpAdmissao.ROTA_CPU)
+            return when (replay) {
+                is Outcome.Done -> replay.copy(
+                    rotaEfetiva = WhisperOrtHtpAdmissao.ROTA_CPU,
+                    replay = primeira.motivo,
+                    // O texto veio da CPU: identidade NPU vazia, como em qualquer
+                    // execução de CPU — o recibo não apresenta replay como NPU.
+                    identidadeNpu = "",
+                )
+                else -> replay
+            }
+        }
+        // R132/T02 — recusa TIPADA da identidade congelada: o pedido é replanejado
+        // para a CPU do início, sem contar falha e sem desligar a NPU. Nunca se
+        // abre o artefato novo sob a chave verificada do antigo.
+        if (primeira is Outcome.Replanejado) {
+            if (request.isCancelled()) {
+                return Outcome.Cancelled(request.jobId, request.attempt, zeroOpen = false)
+            }
+            val replay = executar(pacote, request, WhisperOrtHtpAdmissao.ROTA_CPU)
+            return when (replay) {
+                is Outcome.Done -> replay.copy(
+                    rotaEfetiva = WhisperOrtHtpAdmissao.ROTA_CPU,
+                    replay = primeira.motivo,
+                    identidadeNpu = "",
+                )
+                else -> replay
+            }
+        }
         if (primeira !is Outcome.Failed || !primeira.origemHtp) return primeira
-        // Fallback do MESMO pedido: o lease HTP já saiu no finally de
-        // `executar`; desliga a rota (contando a falha) e reabre na CPU.
-        aoFalharHtp(primeira.error)
+        // Fallback do MESMO pedido por FALHA DE HTP: o lease HTP já saiu no
+        // finally de `executar`; desliga a rota (contando a falha da IDENTIDADE
+        // deste pedido) e reabre na CPU.
+        aoFalharHtp(primeira.error, request.identidadeNpu, primeira.fase)
         if (request.isCancelled()) {
             return Outcome.Cancelled(request.jobId, request.attempt, zeroOpen = false)
         }
@@ -126,6 +223,7 @@ class WhisperOrtTranscriptionProducer(
             config = request.policy.config,
             threads = request.threads,
             rota = rota,
+            npu = if (WhisperOrtHtpAdmissao.isHtp(rota)) request.identidadeNpu else "",
         )
         // Aquisição ATÔMICA vinculada ao pacote: a chave usa o runtime e a config
         // EFETIVOS deste pedido, e a causa da recusa viaja no retorno — sem ler
@@ -138,15 +236,33 @@ class WhisperOrtTranscriptionProducer(
                 runtime = runtimeVersion,
                 config = request.policy.config,
                 rota = rota,
+                npu = if (WhisperOrtHtpAdmissao.isHtp(rota)) request.identidadeNpu else "",
+                // R133/T02 (B1) — a chave leva o snapshot congelado na admissão.
+                snapshot = request.snapshotNpu,
             )) {
                 is WhisperOrtSessionCache.Aquisicao.Ok -> aq.lease
                 is WhisperOrtSessionCache.Aquisicao.Recusada ->
-                    return Outcome.Failed(
-                        request.jobId,
-                        request.attempt,
-                        "abertura de sessão recusada: " + aq.motivo,
-                        origemHtp = WhisperOrtHtpAdmissao.isHtp(rota),
-                    )
+                    if (recusaDeIdentidade(aq.motivo)) {
+                        // R132/T02 — identidade recusada: TIPADO, sem falha HTP. O
+                        // chamador refaz o MESMO pedido na CPU (rota diferente) e o
+                        // contador da identidade não é tocado.
+                        return Outcome.Replanejado(
+                            request.jobId,
+                            request.attempt,
+                            aq.motivo,
+                            identidadeNpu = request.identidadeNpu,
+                        )
+                    } else {
+                        return Outcome.Failed(
+                            request.jobId,
+                            request.attempt,
+                            "abertura de sessão recusada: " + aq.motivo,
+                            origemHtp = WhisperOrtHtpAdmissao.isHtp(rota),
+                            // R133/T02 (B4) — escopo pelo TIPO (runtime x grafo).
+                            fase = if (aq.runtime) WhisperNpuFalha.Fase.CARREGAR_RUNTIME
+                            else WhisperNpuFalha.Fase.ABRIR_GRAFO,
+                        )
+                    }
             }
         } catch (failure: Throwable) {
             return Outcome.Failed(
@@ -154,6 +270,7 @@ class WhisperOrtTranscriptionProducer(
                 request.attempt,
                 "acquire lançou: ${failure.javaClass.simpleName}: ${failure.message}",
                 origemHtp = WhisperOrtHtpAdmissao.isHtp(rota),
+                fase = faseDoThrowable(failure),
             )
         }
         // Fato da PRÓPRIA tentativa: não depende mais do contador global, que
@@ -178,9 +295,11 @@ class WhisperOrtTranscriptionProducer(
                     request.policy,
                     WhisperOrtFrontend(WhisperOrtModelCatalog.filtrosMelOuDefault(pacote.identity.model)),
                 )
-                val transcript = transcriber.transcribe(lease.backend, request.pcm, request.isCancelled)
+                val transcript = transcriber.transcribe(lease.backend, request.pcm, request.isCancelled, request.onPartialText)
                 val efetiva = lease.backend.rota
-                if (WhisperOrtHtpAdmissao.isHtp(efetiva)) aoSucessoHtp()
+                if (WhisperOrtHtpAdmissao.isHtp(efetiva) && zerarFalhasPermitido(transcript, request)) {
+                    aoSucessoHtp(request.identidadeNpu)
+                }
                 Outcome.Done(
                     transcript = transcript,
                     cacheHit = hit,
@@ -188,10 +307,19 @@ class WhisperOrtTranscriptionProducer(
                     jobId = request.jobId,
                     attempt = request.attempt,
                     rotaEfetiva = efetiva,
+                    identidadeNpu = if (WhisperOrtHtpAdmissao.isHtp(efetiva)) request.identidadeNpu else "",
                 )
             } finally {
                 cache.endCompute(lease)
             }
+        } catch (capacidade: WhisperOrtCapacidadeExcedida) {
+            // Capacidade esperada do contrato: NÃO desliga a NPU, NÃO conta falha.
+            return Outcome.Capacidade(
+                request.jobId,
+                request.attempt,
+                capacidade.motivo,
+                identidadeNpu = request.identidadeNpu,
+            )
         } catch (htp: WhisperOrtHtpFalha) {
             // Falha do encoder HTP: só é fallback se o backend era mesmo HTP.
             return Outcome.Failed(
@@ -199,12 +327,15 @@ class WhisperOrtTranscriptionProducer(
                 request.attempt,
                 "htp: ${htp.message}",
                 origemHtp = WhisperOrtHtpAdmissao.isHtp(lease.backend.rota),
+                // R133/T02 (B4) — rodar o grafo é falha do PACOTE.
+                fase = WhisperNpuFalha.Fase.RODAR_GRAFO,
             )
         } catch (failure: Throwable) {
             return Outcome.Failed(
                 request.jobId,
                 request.attempt,
                 "${failure.javaClass.simpleName}: ${failure.message}",
+                fase = faseDoThrowable(failure),
             )
         } finally {
             cache.release(lease)
@@ -215,6 +346,50 @@ class WhisperOrtTranscriptionProducer(
     fun cacheStats(): WhisperOrtSessionCache.Stats = cache.stats()
 
     companion object {
+        /**
+         * R133/T02 (B4) — fase de uma falha a partir do TIPO do `Throwable`.
+         *
+         * Erro de carregamento de biblioteca (`LinkageError`,
+         * `UnsatisfiedLinkError`, `NoClassDefFoundError`) é RUNTIME compartilhado;
+         * o resto é do grafo. O texto da mensagem não participa: `…qairt…` num
+         * erro de grafo continua sendo falha do PACOTE.
+         */
+        internal fun faseDoThrowable(falha: Throwable?): WhisperNpuFalha.Fase = when {
+            falha is LinkageError || falha is UnsatisfiedLinkError || falha is NoClassDefFoundError ->
+                WhisperNpuFalha.Fase.CARREGAR_RUNTIME
+            else -> WhisperNpuFalha.Fase.ABRIR_GRAFO
+        }
+
+        /**
+         * R132/T02 — só um `SUCCESS` HTP **completo** zera a sequência de falhas
+         * da identidade.
+         *
+         * A R131 chamava `registrarSucesso` para qualquer retorno da rota HTP: um
+         * `CANCELLED` no meio do decode (ou um retorno que parecia `SUCCESS` mas
+         * foi interrompido) apagava o contador que o limite de três mantinha. Aqui
+         * a decisão é explícita — cancelamento em voo, saída não-`SUCCESS`, texto
+         * vazio ou pedido cancelado depois do decode **não** zeram nada. Eles
+         * também não contam falha: limite e cancelamento não são sucesso nem
+         * falha do HTP.
+         */
+        internal fun zerarFalhasPermitido(transcript: WhisperOrtTranscript, request: Request): Boolean {
+            if (request.isCancelled()) return false
+            if (transcript.outcome != WhisperOrtOutcome.SUCCESS) return false
+            return transcript.text.isNotBlank()
+        }
+
+        /**
+         * R132/T02 — a recusa da abertura é de IDENTIDADE (o diretório deixou de
+         * ser o snapshot verificado), não de pacote?
+         *
+         * O cache devolve a recusa como TEXTO (`factory: RecusaIdentidade: …`); o
+         * tipo da exceção não viaja. Reconhecer a marca aqui é o que separa
+         * "replaneje para a CPU e não conte falha" de "falha do HTP, conte uma
+         * vez" — e é justamente o que a R131 fazia de errado ao tratar as duas
+         * iguais.
+         */
+        internal fun recusaDeIdentidade(motivo: String): Boolean =
+            motivo.contains("RecusaIdentidade")
         /** Runtime default declarado no relatório quando o chamador não informa. */
         const val DEFAULT_RUNTIME = "onnxruntime-android-qnn:1.29.0"
 

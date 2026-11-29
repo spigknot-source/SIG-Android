@@ -1,0 +1,13 @@
+# Granite Lab — E7 R55: completar bancada BASIC×EXTENDED com llm.run no PC
+
+**F10 · tentativa `E7-R55-20261125`.** Primeiro crie `todo_write`: completar a bancada com `BASIC`×`EXTENDED`, `llm.run` não instrumentado e `VmHWM`, provar no host com dublê, gerar e selar o APK. Leia o [parecer R54](<../pareceres/PARECER-E7-R54-20261125.md>). **Só PC, zero ADB.** Não instale nem execute APK. Não reabra CPU-2F, F01, A8, NPU, Vulkan, E8 ou E9.
+
+## O que fechar nesta rodada (único delta de sessão: BASIC × EXTENDED)
+
+- Parta do controle E6-R23 / lab isolado R53, não da sonda R50. Mantenha o caminho padrão H1 sem plano intacto (`BASIC/6T`, `llmPara` sem alteração). Não ligue profiling; não mude threads (`6T`), pesos `int8b-blk128`, grafo, arena, encoder ou projetor.
+- No plano opt-in da bancada R55, aceite exatamente os braços `BASIC` e `EXTENDED` (explicitamente nomeados). Recuse `ALL`, 8 threads, outro grafo, S145 e qualquer outro nível antes de abrir sessão (`aberturas=0`, `runs=0`).
+- Para cada braço no mesmo processo e na mesma ordem (`S89` depois `S130`): validar as entradas congeladas (SHA/shape/dtype) antes de abrir; abrir somente o editor via `abrirEditorNivelIsolado` cronometrando `open_ms` separado; executar exatamente **1 `llm.run` não instrumentado** por forma/braço (sem warmup, sem segundo forward), cronometrando `run_ms` separado (nunca somar abertura ao `run`); ler `VmHWM` real do processo (`/proc/self/status`) e reprovar/parar antes da próxima forma se ausente, inválido ou > 3.145.728 KiB; fechar a sessão em `finally` e registrar no recibo `nivel`, `opt_level`, `open_ms`, `run_ms`, `vmhwm_kib` e resumo/hash determinístico da saída (para conferência de paridade).
+- Prove no host, com dublê: sem plano H1 segue `BASIC`; braço `BASIC` seleciona `BASIC_OPT` e roda 1 `run` por forma (S89→S130); braço `EXTENDED` seleciona `EXTENDED_OPT` e roda 1 `run` por forma; `open_ms` e `run_ms` são registrados separados; plano inválido (`ALL`, 8T, outro grafo, S145) recusa sem abrir nem rodar; `VmHWM` ausente/inválido/acima do teto reprova e impede a forma seguinte.
+- Gere `:app:assembleDebug` local e sele SHA-256 (64 hex), tamanho, pacote e ABI. Não substitua o controle instalado (`f4bc3435cf0b6787d0a50f1b46629093db71014d4ef37b0f304975ca835391f4`, 64 hex — confira que não saia truncado).
+
+**Relatório obrigatório:** `D:/Projetos/SIG/docs/especialista/granite/relatorios/E7-R55-RELATORIO.md`, evidências em `evidencias/E7-R55/`, JSON schema v3 + `FormatChecker` e manifesto com o JSON na primeira linha e o Markdown coberto. Campo só em ordem posterior, após aprovação do APK exato da R55 e janela confirmada. A meta de triagem (≥8% no `llm.run` não instrumentado) não é medida nesta rodada.

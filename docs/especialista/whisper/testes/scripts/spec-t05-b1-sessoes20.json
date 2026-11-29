@@ -1,0 +1,17 @@
+{
+  "bloco": "B1 - 20 sessoes seguidas (vazamento de memoria, threads, FDs, orfaos). Processo mantido: SEM force-stop antes/durante; 10x arquivo F-CURTO tiny Vulkan + 10x vermelho F-LIVE-C4 tiny Vulkan com Parar normal.",
+  "celulas": [
+    {
+      "cena": "SESSOES20",
+      "extras": {
+        "backend": 1,
+        "livePcm": "F-LIVE-C4.pcm",
+        "modelo": "tiny",
+        "pcm": "F-CURTO.wav"
+      },
+      "reps": 1,
+      "run_id": "t5-sessoes20",
+      "timeout_ms": 1800000
+    }
+  ]
+}

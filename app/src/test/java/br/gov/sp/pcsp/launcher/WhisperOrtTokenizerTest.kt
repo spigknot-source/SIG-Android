@@ -13,6 +13,24 @@ import org.junit.Test
  */
 class WhisperOrtTokenizerTest {
 
+    @Test
+    fun `prompt temporal respeita os idiomas explicitos nas duas familias`() {
+        for (task in listOf(50_359, 50_360)) {
+            for ((code, token) in mapOf("pt" to 50_267, "en" to 50_259, "es" to 50_262)) {
+                val prompt = WhisperOrtPrompt.forLanguageWithTimestamps(code, task)!!
+                org.junit.Assert.assertArrayEquals(intArrayOf(50_258, token, task), prompt)
+                assertNull(WhisperOrtPrompt.validate(prompt, 51_865, transcribeTokenId = task))
+            }
+        }
+    }
+
+    @Test
+    fun `prompt ORT não simula deteccao nem troca idioma desconhecido`() {
+        for (code in listOf("auto", "", "fr")) {
+            assertNull(WhisperOrtPrompt.forLanguageWithTimestamps(code, 50_360))
+        }
+    }
+
     private fun golden(): JSONObject {
         val bytes = javaClass.classLoader!!.getResourceAsStream("ort/tokenizer-golden.json")!!
             .use { it.readBytes() }

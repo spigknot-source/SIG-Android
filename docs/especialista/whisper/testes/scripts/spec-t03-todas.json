@@ -1,0 +1,176 @@
+[
+  {
+    "run_id": "s01",
+    "cenario": "S01",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "modelB": "tiny",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav"
+    }
+  },
+  {
+    "run_id": "s02",
+    "cenario": "S02",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "modelB": "small",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav",
+      "backendA": 0,
+      "backendB": 1,
+      "langA": "pt",
+      "langB": "pt",
+      "langC": "auto"
+    }
+  },
+  {
+    "run_id": "s03",
+    "cenario": "S03",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav"
+    }
+  },
+  {
+    "run_id": "s04",
+    "cenario": "S04",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav"
+    }
+  },
+  {
+    "run_id": "s05",
+    "cenario": "S05",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "stopMs": 1200,
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav",
+      "fixtureC": "F-CURTO.wav"
+    }
+  },
+  {
+    "run_id": "s06a",
+    "cenario": "S06A",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav"
+    }
+  },
+  {
+    "run_id": "s06b",
+    "cenario": "S06B",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "small",
+      "pcm": "F-CURTO.pcm",
+      "bgMs": 5000
+    }
+  },
+  {
+    "run_id": "s07a1",
+    "cenario": "S07A1",
+    "reps": 1,
+    "timeout_ms": 300000,
+    "extras": {
+      "modelA": "small",
+      "pcm": "F-CURTO.pcm",
+      "holdMs": 90000
+    },
+    "matar": {
+      "apos_ouvindo_s": 8
+    }
+  },
+  {
+    "run_id": "s07a2",
+    "cenario": "S07A2",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "small"
+    }
+  },
+  {
+    "run_id": "s07b1",
+    "cenario": "S07B1",
+    "reps": 3,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "fixtureA": "F-PAR-A.wav"
+    }
+  },
+  {
+    "run_id": "s07b2",
+    "cenario": "S07B2",
+    "reps": 3,
+    "timeout_ms": 300000,
+    "extras": {
+      "modelA": "tiny"
+    }
+  },
+  {
+    "run_id": "s08",
+    "cenario": "S08",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "stopMs": 12000,
+      "fixtureA": "F-PAR-A.wav",
+      "pcm": "c1_75s.pcm"
+    }
+  },
+  {
+    "run_id": "s09",
+    "cenario": "S09",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "stopMs": 10000,
+      "pcmBranco": "F-PAR-B.pcm",
+      "pcm": "c1_75s.pcm"
+    }
+  },
+  {
+    "run_id": "s10",
+    "cenario": "S10",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "stopMs": 30000,
+      "pcm": "c1_75s.pcm"
+    }
+  },
+  {
+    "run_id": "s11",
+    "cenario": "S11",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "scrollUpdates": 12,
+      "pcm": "c1_75s.pcm"
+    }
+  }
+]

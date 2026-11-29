@@ -32,11 +32,20 @@ class WhisperOrtTranscriber(
      * Transcreve [pcm] (16 kHz mono float) usando [backend].
      *
      * [backend] NÃO é fechado aqui: o dono é o cache/produtor.
+     *
+     * R02/Frente B — [onPartialText] repassa a parcial intra-decode do
+     * [WhisperOrtGenerator] (throttle ~200 ms, sem emissão sob
+     * cancelamento). `null` = comportamento legado, sem custo extra.
+     *
+     * AVISO de chamada: [onPartialText] é o último parâmetro lambda — um
+     * trailing lambda liga NELE, não em [isCancelled]. Nomear o cancelamento:
+     * `transcribe(b, pcm, isCancelled = { ... })`.
      */
     fun transcribe(
         backend: WhisperOrtBackend,
         pcm: FloatArray,
         isCancelled: () -> Boolean = { false },
+        onPartialText: ((String) -> Unit)? = null,
     ): WhisperOrtTranscript {
         val startedAt = clock()
         if (pcm.isEmpty()) {
@@ -61,8 +70,8 @@ class WhisperOrtTranscriber(
                 error = "frontend com ${frontend.nMels} bins mel, encoder espera ${backend.melBinsDetectados}",
             )
         }
-        return if (policy.timestampMode) temporal(backend, pcm, isCancelled, startedAt)
-        else textual(backend, pcm, isCancelled, startedAt)
+        return if (policy.timestampMode) temporal(backend, pcm, isCancelled, startedAt, onPartialText)
+        else textual(backend, pcm, isCancelled, startedAt, onPartialText)
     }
 
     /** Caminho temporal: avanço por seek de fronteira fechada. */
@@ -71,6 +80,7 @@ class WhisperOrtTranscriber(
         pcm: FloatArray,
         isCancelled: () -> Boolean,
         startedAt: Long,
+        onPartialText: ((String) -> Unit)? = null,
     ): WhisperOrtTranscript {
         val results = ArrayList<WhisperOrtWindowResult>(2)
         var offset = 0
@@ -101,7 +111,7 @@ class WhisperOrtTranscriber(
             val inicioFeatures = clock()
             val features = frontend.logMel(frontend.slice(pcm, janela))
             featuresMillis += (clock() - inicioFeatures) / 1_000_000
-            val generation = generator.generate(backend, features, isCancelled)
+            val generation = generator.generate(backend, features, isCancelled, onPartialText)
             val retrieval = WhisperOrtSegments.retrieve(
                 tokens = generation.tokens,
                 noTimestampsTokenId = policy.config.noTimestampsTokenId,
@@ -173,6 +183,7 @@ class WhisperOrtTranscriber(
         pcm: FloatArray,
         isCancelled: () -> Boolean,
         startedAt: Long,
+        onPartialText: ((String) -> Unit)? = null,
     ): WhisperOrtTranscript {
         val plan = frontend.planWindows(pcm.size, hopSamples)
         val results = ArrayList<WhisperOrtWindowResult>(plan.size)
@@ -185,7 +196,7 @@ class WhisperOrtTranscriber(
             val inicioFeatures = clock()
             val features = frontend.logMel(frontend.slice(pcm, janela))
             featuresMillis += (clock() - inicioFeatures) / 1_000_000
-            val generation = generator.generate(backend, features, isCancelled)
+            val generation = generator.generate(backend, features, isCancelled, onPartialText)
             results += WhisperOrtWindowResult(janela, generation)
             if (generation.stopReason == WhisperOrtStopReason.CANCELLED) {
                 // Preserva o texto ja produzido: cancelar nao apaga fala.

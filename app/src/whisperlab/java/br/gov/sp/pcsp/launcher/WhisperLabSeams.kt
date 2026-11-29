@@ -154,10 +154,19 @@ object WhisperLabSeams {
     }
 
     /** R7/E3 — ESTRATÉGIA do caminho ao vivo (lab): null = default do produto.
-     * extras: strategy=fixed|vad, hopMs, ctxMs, padMs, maxMs, silMs. */
+     * R02/Frente A — extras: strategy=fixed|vad|b0|c1, hopMs, ctxMs, padMs,
+     * maxMs, silMs. `b0`/`c1` selecionam os perfis calibrados
+     * ([LiveStrategyProfiles.B0]/[LiveStrategyProfiles.C1]) sem recompilar,
+     * para o mesmo build comparar B0 vs C1; explícitos (vad+ms) continuam
+     * valendo para varreduras ad-hoc.
+     * R03/Frente A — extras `c2`/`c2_700` selecionam a abordagem principal com
+     * prévia adaptativa ([LiveStrategyProfiles.C2]/[LiveStrategyProfiles.C2_700]);
+     * ver também [livePreviewEnabled]. */
     fun liveStrategySpec(): LiveStrategy? {
         if (!WhisperLabDrive.active) return null
         val kind = WhisperLabDrive.liveStrategyKind.trim().lowercase()
+        // R02: perfis nomeados têm precedência sobre os ms avulsos.
+        LiveStrategyProfiles.named(kind)?.let { return it }
         val ctx = WhisperLabDrive.liveContextMs
         return when (kind) {
             "fixed" -> LiveStrategy.Fixed(
@@ -182,6 +191,18 @@ object WhisperLabSeams {
             } else null
             else -> null
         }
+    }
+
+    /**
+     * R03/Frente A — o perfil selecionado habilita prévia especulativa?
+     * Sem override no lab: responde pelo default do produto (`C2` = true).
+     * Fora do lab: `false` (o objeto inerte nunca habilita prévia sozinho;
+     * o produto decide via `LiveStrategyProfiles.previewEnabled(strategy)`).
+     */
+    fun livePreviewEnabled(): Boolean {
+        if (!WhisperLabDrive.active) return false
+        val spec = liveStrategySpec()
+        return LiveStrategyProfiles.previewEnabled(spec ?: LiveStrategyProfiles.C2)
     }
 
     /** R6/D3 — Uri de fixture (lab): provider do próprio lab, jamais no normal. */
@@ -224,6 +245,16 @@ object WhisperLabSeams {
         android.util.Log.i("WhisperLabSeams", "audioCtxOverride -> $v (consumido=${v > 0})")
         return v
     }
+
+    /**
+     * R06b — BRAÇO DE CONTROLE do `audio_ctx` proporcional à janela.
+     *
+     * `false` = comportamento novo (o live pede as amostras da janela);
+     * `true` = comportamento da R05 (`win=default`, encoder nos 30 s fixos).
+     * Só o lab consegue ligar; o APK de produção sempre devolve `false`.
+     */
+    fun audioCtxWindowOff(): Boolean =
+        WhisperLabDrive.active && WhisperLabDrive.audioCtxWindowOff
 
     /**
      * R25/REQ — FOTOGRAFIA DA TENTATIVA, lida UMA vez do estado do lab.
@@ -350,6 +381,49 @@ object WhisperLabSeams {
 
     fun jobServiceEnabled(): Boolean =
         if (WhisperLabDrive.active) WhisperLabDrive.jobFgsEnabled else true
+
+    /**
+     * O1-R4/B1 — diagnóstico do cartão de hardware do ao vivo. Só grava com a
+     * bancada ativa; no APK normal estes métodos são no-op (loader-prod).
+     */
+    fun liveRotaObservada(rota: String, geracao: Long, instancia: Int) {
+        if (!runCatching { WhisperLabDrive.active }.getOrDefault(false)) return
+        WhisperLabDrive.log(
+            "live_rota_observada",
+            "rota" to rota,
+            "gen" to geracao,
+            "inst" to instancia,
+        )
+    }
+
+    fun cartaoHardwareComposto(
+        chamada: String,
+        modeloOrtId: String?,
+        rotas: List<String>,
+        fallback: String?,
+        composto: String?,
+    ) {
+        if (!runCatching { WhisperLabDrive.active }.getOrDefault(false)) return
+        WhisperLabDrive.log(
+            "live_cartao_composto",
+            "chamada" to chamada,
+            "modelo_ort" to (modeloOrtId ?: "-"),
+            "rotas" to rotas.joinToString(","),
+            "rotas_n" to rotas.size,
+            "fallback" to (fallback ?: "-"),
+            "composto" to (composto ?: "-"),
+        )
+    }
+
+    fun cartaoHardwareFinal(bruto: String?, efetivo: String?, exibido: String) {
+        if (!runCatching { WhisperLabDrive.active }.getOrDefault(false)) return
+        WhisperLabDrive.log(
+            "live_cartao_final",
+            "bruto" to (bruto ?: "-"),
+            "efetivo" to (efetivo ?: "-"),
+            "exibido" to exibido,
+        )
+    }
 
     fun event(name: String, payloadJson: String) {
         if (!runCatching { WhisperLabDrive.active }.getOrDefault(false)) return

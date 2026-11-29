@@ -84,7 +84,7 @@ class WhisperOrtHtpFallbackTest {
         val producer = WhisperOrtTranscriptionProducer(
             cache = cache,
             tokenizer = tokenizer(),
-            aoFalharHtp = { falhas.add(it) },
+            aoFalharHtp = { motivo, _, _ -> falhas.add(motivo) },
         )
         val desfecho = producer.transcribe(pacoteValido(), request("job-htp-run"))
 
@@ -111,7 +111,7 @@ class WhisperOrtHtpFallbackTest {
         val producer = WhisperOrtTranscriptionProducer(
             cache = cache,
             tokenizer = tokenizer(),
-            aoFalharHtp = { falhas.add(it) },
+            aoFalharHtp = { motivo, _, _ -> falhas.add(motivo) },
         )
         val desfecho = producer.transcribe(pacoteValido(), request("job-htp-abrir"))
         val done = desfecho as WhisperOrtTranscriptionProducer.Outcome.Done
@@ -120,6 +120,17 @@ class WhisperOrtHtpFallbackTest {
         assertTrue(falhas[0].contains("PACOTE_AUSENTE"))
     }
 
+    /**
+     * R132/T02 — mudança DELIBERADA de contrato, com a causa escrita no título.
+     *
+     * Até a R131 o teste exigia `sucesso == 1` para qualquer retorno da rota HTP —
+     * inclusive o deste backend, que termina com texto vazio e `NO_SPEECH`. Era
+     * exatamente o defeito que a revisão apontou: um retorno que não é `SUCCESS`
+     * HTP zerava a sequência de falhas da identidade. O gate correto está em
+     * [WhisperOrtTranscriptionProducer.zerarFalhasPermitido] e é provado em
+     * `WhisperNpuR132SnapshotTest` (SUCCESS com texto zera; CANCELLED/ERROR/vazio
+     * não) e em `WhisperNpuR132ProdutorTest` (falha e fallback não zeram).
+     */
     @Test
     fun `HTP que roda inteiro reporta a rota htp e nao chama fallback`() {
         val cache = WhisperOrtSessionCache(
@@ -131,14 +142,20 @@ class WhisperOrtHtpFallbackTest {
         val producer = WhisperOrtTranscriptionProducer(
             cache = cache,
             tokenizer = tokenizer(),
-            aoFalharHtp = { falhou += 1 },
+            aoFalharHtp = { _, _, _ -> falhou += 1 },
             aoSucessoHtp = { sucesso += 1 },
         )
         val desfecho = producer.transcribe(pacoteValido(), request("job-htp-ok"))
         val done = desfecho as WhisperOrtTranscriptionProducer.Outcome.Done
         assertEquals(WhisperOrtHtpAdmissao.ROTA_HTP, done.rotaEfetiva)
-        assertEquals(0, falhou)
-        assertEquals(1, sucesso)
+        assertEquals("a rota htp rodou sem falhar", 0, falhou)
+        // O tokenizer desta célula só produz texto vazio: NÃO é SUCCESS com texto,
+        // então o disjuntor não pode ser zerado (ver o KDoc acima).
+        assertEquals(
+            "saida sem SUCCESS/texto nao zera falhas (R132)",
+            0,
+            sucesso,
+        )
     }
 
     @Test

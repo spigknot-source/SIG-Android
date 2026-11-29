@@ -1,0 +1,6 @@
+7c3152da676819eaf59ad3582adfb041666efd4acee9e73a8bb5a37ba5934d0e  docs/especialista/whisper/testes/evidencias/O1-R1/o1r1-checks.txt
+2fea6fbcbd7d9ea0c26d2a7dd30d0119bf652c9ded30ab8e20be356b354946a3  docs/especialista/whisper/testes/evidencias/O1-R1/o1r1-ledger.jsonl
+31a9e87f4a98449f97b8cd5bab3a2918eec4b6e55d6b8f8f3ac0a159e0f626fc  docs/especialista/whisper/testes/revisoes/REVISAO-WHISPER-CORRECAO-O1-R1.md
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/especialista/whisper/testes/evidencias/O1-R1-revisao/harness-rerun-revisao.log
+b795dbb670dc72e209a185f1d5728fd8985716b3ddf24823253e107362cce4e9  docs/especialista/whisper/testes/evidencias/O1-R1-revisao/harness-rerun-revisao.txt
+5d0b9009fbab17dac1ca003b71d86c85c44d498beca970627edb872ff37b2964  docs/especialista/whisper/testes/evidencias/O1-R1-revisao/patch-arquivos-novos.diff

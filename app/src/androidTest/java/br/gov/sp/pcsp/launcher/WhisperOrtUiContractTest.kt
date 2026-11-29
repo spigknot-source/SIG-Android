@@ -13,6 +13,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -57,9 +58,11 @@ class WhisperOrtUiContractTest {
                     for (name in listOf("button_transcribe_ort", "advanced_toggle", "advanced_panel")) {
                         assertEquals(0, activity.resources.getIdentifier(name, "id", activity.packageName))
                     }
-                    for (id in listOf(R.id.log_toggle, R.id.log_text, R.id.terminal_text)) {
-                        assertEquals(View.GONE, activity.findViewById<View>(id).visibility)
+                    for (name in listOf("log_toggle", "log_text")) {
+                        val id = activity.resources.getIdentifier(name, "id", activity.packageName)
+                        if (id != 0) assertNull(activity.findViewById<View>(id))
                     }
+                    assertEquals(View.GONE, activity.findViewById<View>(R.id.terminal_text).visibility)
                 }
             }
             fun selectEngine(label: String) {
@@ -73,6 +76,90 @@ class WhisperOrtUiContractTest {
             checkScreen(ort = false)
             selectEngine("Onnx RT")
             checkScreen(ort = true)
+        }
+    }
+
+    @Test
+    fun onnxExplicitaLimiteDeIdiomaAutomatico() {
+        WhisperOrtRoute.setEnabled(ctx, true)
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        ActivityScenario.launch(WhisperActivity::class.java).use { scenario ->
+            scenario.onActivity { it.findViewById<View>(R.id.button_language).performClick() }
+            val auto = device.wait(Until.findObject(By.textContains("só Whisper.cpp")), 5_000L)
+            assertNotNull(auto)
+            fun idiomaAtual(): String {
+                var rotulo = ""
+                scenario.onActivity { rotulo = it.findViewById<TextView>(R.id.button_language).text.toString() }
+                return rotulo
+            }
+            val idiomaAntes = idiomaAtual()
+            auto!!.click()
+            device.waitForIdle()
+            assertEquals(idiomaAntes, idiomaAtual())
+            if (device.hasObject(By.textContains("só Whisper.cpp"))) device.pressBack()
+            assertTrue(WhisperOrtRoute.isEnabled(ctx))
+        }
+    }
+
+    @Test
+    fun gravacaoBrancaCriaWavEDespachaOnnxNoStop() {
+        org.junit.Assume.assumeTrue(
+            "fixture tiny ONNX ativa",
+            WhisperOrtPackageFlow.estado(ctx, WhisperOrtModelCatalog.MODEL_TINY) is WhisperOrtPackageFlow.Estado.Pronto,
+        )
+        WhisperOrtRoute.setEnabled(ctx, true)
+        val bytes = InstrumentationRegistry.getInstrumentation().context.assets.open("probe.wav").use { it.readBytes() }
+        val wav = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        var pos = 12
+        while (wav.getInt(pos) != 0x61746164) pos += 8 + wav.getInt(pos + 4).let { it + (it and 1) }
+        val pcm = bytes.copyOfRange(pos + 8, pos + 8 + wav.getInt(pos + 4))
+        val eof = java.util.concurrent.CountDownLatch(1)
+        val fonte = object : LivePcmSource {
+            var offset = 0
+            override fun read(buffer: ByteArray): Int {
+                if (offset == pcm.size) return -1
+                val n = minOf(buffer.size, pcm.size - offset)
+                pcm.copyInto(buffer, 0, offset, offset + n)
+                offset += n
+                return n
+            }
+            override fun close() { eof.countDown() }
+        }
+        val prefs = ctx.getSharedPreferences("whisper", Context.MODE_PRIVATE)
+        val hw = prefs.getString("ort_hardware", null)
+        val vad = prefs.getString("vad_mode", null)
+        prefs.edit().putString("ort_hardware", "CPU").remove("vad_mode").commit()
+        try {
+            val intent = android.content.Intent(ctx, WhisperActivity::class.java).putExtra("labModelLabel", "tiny")
+            ActivityScenario.launch<WhisperActivity>(intent).use { scenario ->
+                val done = java.util.concurrent.CountDownLatch(1)
+                val result = java.util.concurrent.atomic.AtomicReference<WhisperOrtRoute.Result>()
+                scenario.onActivity { activity ->
+                    val tipo = WhisperActivity::class.java
+                    tipo.getDeclaredField("observadorDeTeste").apply { isAccessible = true }
+                        .set(activity, { r: WhisperOrtRoute.Result -> result.set(r); done.countDown() })
+                    tipo.getDeclaredMethod("beginWhiteRecording", LivePcmSource::class.java)
+                        .apply { isAccessible = true }.invoke(activity, fonte)
+                }
+                assertTrue("captura deve consumir o PCM antes do stop", eof.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                assertNull("não transcreve antes do stop", result.get())
+                scenario.onActivity { activity ->
+                    WhisperActivity::class.java.getDeclaredMethod("stopWhiteRecording")
+                        .apply { isAccessible = true }.invoke(activity)
+                }
+                assertTrue("stop deve produzir resultado ONNX", done.await(90, java.util.concurrent.TimeUnit.SECONDS))
+                val terminal = result.get()
+                assertTrue("terminal ONNX esperado: $terminal", terminal is WhisperOrtRoute.Result.Done)
+                val sucesso = terminal as WhisperOrtRoute.Result.Done
+                assertEquals("SUCCESS", sucesso.outcome)
+                assertTrue(sucesso.text.isNotBlank())
+                assertEquals("whisper-tiny", sucesso.modelLabel)
+            }
+        } finally {
+            prefs.edit().apply {
+                if (hw == null) remove("ort_hardware") else putString("ort_hardware", hw)
+                if (vad == null) remove("vad_mode") else putString("vad_mode", vad)
+            }.commit()
         }
     }
 

@@ -65,6 +65,21 @@ data class WhisperResumo(
         fun hardwareDe(motor: String?): String {
             val bruto = motor?.trim().orEmpty()
             if (bruto.isEmpty()) return INDISPONIVEL
+            // O1-R1 B4-fix (multirrota): "CPU+NPU (HTP FP16)" normaliza parte
+            // a parte; qualquer parte irreconhecível contamina o todo.
+            // Exceção: os rótulos WCPP usam "+" como SEPARADOR interno
+            // ("GPU+Vulkan", "GPU+OpenCL") e têm regra própria abaixo.
+            val mLower = bruto.lowercase()
+            // R16/§5 — híbrido do laboratório ("GPU (QNN enc) + CPU (dec)"):
+            // identidade por estágio, preservada integral (com espaços).
+            if (mLower.startsWith("gpu (qnn")) return bruto
+            if ("+" in bruto && mLower != "gpu+vulkan" && mLower != "gpu+opencl") {
+                val partes = bruto.split("+").map { hardwareDe(it) }
+                return if (partes.all { it != INDISPONIVEL }) partes.joinToString("+") else INDISPONIVEL
+            }
+            // Complemento de pedido ("EFETIVO (pedido X)"): o efetivo manda.
+            val semPedido = bruto.replace(Regex("\\s*\\(pedido .+\\)\\s*$", RegexOption.IGNORE_CASE), "").trim()
+            if (semPedido.length != bruto.length) return hardwareDe(semPedido.ifEmpty { null })
             val m = bruto.lowercase()
             return when {
                 m == "cpu" -> "CPU"
@@ -77,10 +92,104 @@ data class WhisperResumo(
                 // R16/§5 — híbrido do laboratório: encoder QNN GPU + decoder CPU.
                 // Preserva o rótulo completo (identidade por estágio, não é "GPU" puro).
                 m.startsWith("gpu (qnn") -> bruto
-                m == "npu→cpu" -> "NPU→CPU"
-                m == "htp w8a16" -> "NPU (HTP W8A16)"
+                // O1-R1 B4 (DEF-ORT-006) — rótulos ORT EFETIVOS do recibo.
+                // Pedido ("Onnx RT / ... (pedido)") nunca casa aqui: continua
+                // indisponível quando não há efetivo. "npu" sozinho continua
+                // indisponível (WCPP nunca produz; ORT efetivo vem qualificado).
+                m == "npu→cpu" || m == "npu->cpu" || m == "htp-cpu" || m == "htp_cpu" || m == "npu-cpu" -> "NPU→CPU"
+                m == "npu fp16" || m == "npu (htp fp16)" || m == "htp fp16" || m == "htp" -> "NPU (HTP FP16)"
+                m == "npu w8a16" || m == "npu (htp w8a16)" || m == "htp w8a16" -> "NPU (HTP W8A16)"
                 else -> INDISPONIVEL
             }
+        }
+
+        /**
+         * O1-R1 B4 — rótulo EFETIVO a partir da rota (`htp`/`cpu`/`htp-cpu`)
+         * com o modelo para desambiguar FP16/W8A16, como `rotuloHardware`.
+         */
+        fun rotuloEfetivo(rota: String?, modelo: String?): String {
+            val r = rota?.trim().orEmpty().lowercase()
+            if (r.isEmpty()) return INDISPONIVEL
+            // Rótulo de exibição já pronto (recibo de arquivo): normaliza.
+            if (r.contains(" ") || r.contains("→") || r.contains("(")) return hardwareDe(rota)
+            if (r == "cpu") return "CPU"
+            if (r == "htp-cpu" || r == "htp_cpu" || r == "npu-cpu") return "NPU→CPU"
+            if (r == "htp" || r == "npu") {
+                val tipo = runCatching { WhisperNpuModelos.contratoDe(modelo)?.tipo }.getOrNull()
+                return if (tipo == WhisperNpuModelos.TipoPacote.W8A16) "NPU (HTP W8A16)"
+                else "NPU (HTP FP16)"
+            }
+            return hardwareDe(rota)
+        }
+
+        /**
+         * O1-R3/B3.2 — composição do hardware EFETIVO do job atual.
+         * - `rotas` vazias = sem recibo: `indisponível` (genuíno).
+         * - Ordem pela ROTA DOMINANTE: a rota com mais trechos primeiro (empate
+         *   mantém a ordem de primeira aparição), cada rota com a contagem de
+         *   trechos que ela atendeu — ex.: `NPU (HTP FP16) · 32 trechos + CPU ·
+         *   1 trecho`. O fallback continua visível; nada é escondido.
+         * - `pedido` (ex. `NPU`) vai como complemento (`... (pedido X)`), nunca
+         *   no lugar do efetivo.
+         */
+        fun comporHardware(
+            rotas: Collection<String>,
+            modelo: String?,
+            pedido: String?,
+        ): String {
+            val rotulos = rotas.map { rotuloEfetivo(it, modelo) }
+                .filter { it != INDISPONIVEL }
+            if (rotulos.isEmpty()) return INDISPONIVEL
+            // Contagem por rota, preservando a primeira aparição para o empate.
+            val contagem = LinkedHashMap<String, Int>()
+            for (r in rotulos) contagem[r] = (contagem[r] ?: 0) + 1
+            // `sortedWith` é ESTÁVEL: empate conserva a ordem de aparição.
+            val efetivo = contagem.entries
+                .sortedWith(compareByDescending { it.value })
+                .joinToString(" + ") { (rotulo, n) ->
+                    "$rotulo · $n ${if (n == 1) "trecho" else "trechos"}"
+                }
+            val ped = pedido?.trim().orEmpty()
+            if (ped.isEmpty() || ped.equals(efetivo, ignoreCase = true)) return efetivo
+            return "$efetivo (pedido $ped)"
+        }
+
+        /** Sufixo de contagem do rótulo composto (`· 2 trechos`). */
+        private val TRECHOS = Regex("·\\s*(\\d+)\\s+trechos?$")
+
+        /**
+         * O1-R4/B2 — hardware do CARTÃO a partir do efetivo já composto.
+         *
+         * `comporHardware` devolve um rótulo de exibição (com a contagem de
+         * trechos por rota). Re-normalizar esse texto com [hardwareDe] devolvia
+         * `indisponível` e apagava a contagem — o cartão do ao vivo ORT
+         * (`DEF-ORT-009`) mostrava `Hardware: indisponível` mesmo com o recibo
+         * cheio. Aqui o efetivo composto é a fonte: `null` cai no rótulo bruto
+         * (comportamento anterior dos caminhos sem composição).
+         *
+         * O composto é validado parte a parte (rótulo por [hardwareDe], contagem
+         * positiva): texto fora do contrato vira `indisponível`, nunca eco.
+         */
+        fun hardwareDoCartao(efetivo: String?, rotuloBruto: String?): String {
+            val composto = efetivo?.trim().orEmpty()
+            if (composto.isEmpty()) return hardwareDe(rotuloBruto)
+            val partes = composto.split(Regex("\\s\\+\\s")).map { it.trim() }.filter { it.isNotEmpty() }
+            if (partes.isEmpty()) return INDISPONIVEL
+            val normalizadas = ArrayList<String>(partes.size)
+            for (parte in partes) {
+                val trechos = TRECHOS.find(parte)
+                val rotulo = if (trechos != null) parte.substring(0, trechos.range.first).trim() else parte
+                val n = trechos?.groupValues?.getOrNull(1)?.toIntOrNull()
+                val normalizado = hardwareDe(rotulo)
+                if (normalizado == INDISPONIVEL) return INDISPONIVEL
+                if (n == null) {
+                    normalizadas.add(normalizado)
+                } else {
+                    if (n <= 0) return INDISPONIVEL
+                    normalizadas.add("$normalizado · $n ${if (n == 1) "trecho" else "trechos"}")
+                }
+            }
+            return normalizadas.joinToString(" + ")
         }
 
         /** mm:ss para durações de áudio; acima de 1 h vira h:mm:ss. */

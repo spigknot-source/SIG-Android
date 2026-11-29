@@ -14,6 +14,13 @@ package br.gov.sp.pcsp.launcher
  * [Leitura] no seu erro tipado; nada aqui toca em arquivo.
  */
 object WhisperOrtWav {
+    /** PCM16 LE mono do microfone, sem conversão de mídia ou arquivo intermediário. */
+    internal fun pcm16Mono(bytes: ByteArray): FloatArray {
+        require(bytes.isNotEmpty() && bytes.size % 2 == 0) { "PCM16 mono incompleto" }
+        return FloatArray(bytes.size / 2) { i ->
+            ((bytes[2 * i].toInt() and 255) or (bytes[2 * i + 1].toInt() shl 8)) / 32768f
+        }
+    }
 
     /** Desfecho tipado da leitura dos bytes. */
     sealed class Leitura {

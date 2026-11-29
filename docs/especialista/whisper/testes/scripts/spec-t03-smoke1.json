@@ -1,0 +1,14 @@
+[
+  {
+    "run_id": "smoke-dump",
+    "cenario": "S01",
+    "reps": 1,
+    "timeout_ms": 600000,
+    "extras": {
+      "modelA": "tiny",
+      "modelB": "tiny",
+      "fixtureA": "F-PAR-A.wav",
+      "fixtureB": "F-PAR-B.wav"
+    }
+  }
+]

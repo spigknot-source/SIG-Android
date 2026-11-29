@@ -28,6 +28,11 @@ object LiveTextPublication {
     const val SOURCE_REPAIR = "repair"
     const val SOURCE_TERMINAL = "terminal_final"
     const val SOURCE_CANCEL_DROP = "cancel_drop_incremental"
+    /** R02/Frente B — parcial intra-decode do ORT (cauda transitória, nunca no committer). */
+    const val SOURCE_ORT_PARTIAL = "ort_partial"
+
+    /** R03/Frente C — prévia especulativa adaptativa `C2` (cauda transitória, nunca no committer). */
+    const val SOURCE_LIVE_PREVIEW = "live_preview"
 
     /**
      * Texto a publicar na UI agora; `null` = não mexer (nada novo a mostrar).

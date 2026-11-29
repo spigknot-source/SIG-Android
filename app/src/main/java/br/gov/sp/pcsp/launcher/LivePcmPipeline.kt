@@ -3,6 +3,7 @@ package br.gov.sp.pcsp.launcher
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * R3/C1 — coordenador PURO (sem Android) do caminho ao vivo:
@@ -71,7 +72,56 @@ class LivePcmPipeline<T>(
      * [LivePcmCounters.silenceSkippedSamples] (nunca descarte silencioso).
      */
     private val planner: LiveWindowPlanner? = null,
+    /**
+     * R03/Frente B — suporte opcional a prévia *latest-only* fora do spool.
+     * Objeto de opções explícito (não lambda opcional por último — vacina
+     * R02 contra trailing-lambda silencioso). `null` = prévia desligada
+     * (comportamento idêntico à R02).
+     */
+    @Volatile var previewConfig: PreviewConfig? = null,
 ) {
+
+    /**
+     * R03/Frente B — pedido de prévia *latest-only* fora do spool.
+     * `pcm` = `[contexto][trecho-aberto]` (s16le); só o sufixo a partir de
+     * `openStartSample` é fala aberta nova — o prefixo de `contextSamples`
+     * é áudio REAL imediatamente anterior (até 1 s do anel do planejador).
+     */
+    class PreviewRequest internal constructor(
+        val pcm: ByteArray,
+        val openStartSample: Long,
+        val pcmStartSample: Long,
+        val snapshotEndSample: Long,
+        val contextSamples: Int,
+        val lastSpeechEndSample: Long,
+        val quietRunMs: Long,
+        val remainingToMaxMs: Long,
+    )
+
+    /**
+     * R03/Frente B — executor de prévia fora do spool.
+     * `runPreview` roda FORA do `lock` do pipeline (o `feed()` nunca bloqueia
+     * por causa da prévia); `isPreempted()` é o `previewPreempted` dedicado.
+     * `shouldRunPreview` avalia a cadência (normalmente delegando ao
+     * [LivePreviewPolicy] injetado no runner).
+     */
+    interface PreviewRunner {
+        fun runPreview(request: PreviewRequest, isPreempted: () -> Boolean)
+
+        fun shouldRunPreview(snapshot: LiveOpenSpeechSnapshot, queueSize: Int): LivePreviewPolicy.Decision
+    }
+
+    /**
+     * R03/Frente B — opções explícitas da prévia (sem lambda opcional).
+     * @param runner executa e avalia a cadência (detém o [LivePreviewPolicy]).
+     * @param maxAudioSamples teto do recorte aberto (ex.: 8 s = 128_000).
+     * @param contextMs contexto real anteposto ao recorte (até 1 s).
+     */
+    class PreviewConfig(
+        val runner: PreviewRunner,
+        val maxAudioSamples: Int = 8 * 16_000,
+        val contextMs: Int = 1_000,
+    )
 
     init {
         require(chunkSamples > 0) { "chunkSamples deve ser > 0" }
@@ -177,6 +227,16 @@ class LivePcmPipeline<T>(
     private var lastWorkerError: Throwable? = null
     @Volatile private var workerThread: Thread? = null
     @Volatile private var runDir: File? = null
+    /**
+     * R03/Frente B — preempção dedicada da prévia em voo. Setada sempre que
+     * um chunk definitivo é enfileirado ([storeWindowCoreLocked]), [requestStop]
+     * ou [cancel] são chamados; zerada antes de cada prévia. Prévias nunca
+     * alteram contadores nem o spool — só leem este flag via `isPreempted()`.
+     */
+    private val previewPreempted = AtomicBoolean(false)
+
+    /** R03/Frente B — última leitura de `isInSpeech()` (transição acorda o worker). */
+    private var wasInSpeechForPreview = false
 
     private class ChunkRef(
         val index: Int,
@@ -283,7 +343,15 @@ class LivePcmPipeline<T>(
             lock.notifyAll()
             return (acceptedSamples.coerceAtLeast(0L) * 2L).toInt()
         }
-        lock.notifyAll()
+        // R03/Frente B — acorda o worker sem tempestade: chunk definitivo
+        // (emissões) sempre acorda; fala nova só na transição
+        // `inSpeech:false -> true` (o worker em fala usa `wait(250ms)` e se
+        // reavalia por timeout — não precisa de notify a cada `feed()`).
+        val nowInSpeech = runCatching { planner!!.isInSpeech() }.getOrDefault(false)
+        val hadEmissions = emissions.isNotEmpty()
+        val transition = nowInSpeech && !wasInSpeechForPreview
+        wasInSpeechForPreview = nowInSpeech
+        if (hadEmissions || transition) lock.notifyAll()
         return length
     }
 
@@ -348,6 +416,8 @@ class LivePcmPipeline<T>(
             accepting = false
             flushAccLocked()
             workerShouldExit = true
+            // R03/Frente B — preempção imediata da prévia em voo.
+            previewPreempted.set(true)
             lock.notifyAll()
         }
     }
@@ -363,6 +433,8 @@ class LivePcmPipeline<T>(
             cancelled = true
             stopping = true
             accepting = false
+            // R03/Frente B — preempção imediata da prévia em voo.
+            previewPreempted.set(true)
             if (planner != null) {
                 // R7/E3: o plano perdeu o destino — o pendente conta como
                 // CANCELADO (o silêncio já contabilizado permanece contado).
@@ -548,6 +620,9 @@ class LivePcmPipeline<T>(
                 out.write(pcm, 0, uniqueLen)
             }
             queue.addLast(ChunkRef(nextChunkIndex, file, windowLen, uniqueLen, startSample))
+            // R03/Frente B — preempção imediata da prévia em voo: um chunk
+            // definitivo novo sempre vence a prévia especulativa.
+            previewPreempted.set(true)
             // R8/D — clock de ENFILEIRAMENTO (lab; no APK normal é no-op): a
             // chegada ao worker é medida contra este instante (backlog/fila).
             if (WhisperLabSeams.feedClockEnabled()) {
@@ -647,21 +722,152 @@ class LivePcmPipeline<T>(
         }
     }
 
+    /**
+     * R03/Frente B — `true` quando há prévia em voo preemptada (observação
+     * para testes/runner; o runner recebe o mesmo via `isPreempted()`).
+     */
+    fun isPreviewPreempted(): Boolean = previewPreempted.get()
+
+    /**
+     * R03/Frente B — monta o [PreviewRequest] sob o `lock` (cópia read-only
+     * do trecho aberto + até `contextMs` de contexto real do anel do
+     * planejador imediatamente anterior a `pcmStartSample`). Chamar COM o
+     * `lock` adquirido. Nunca toca em contadores nem no spool.
+     */
+    private fun buildPreviewRequestLocked(
+        snap: LiveOpenSpeechSnapshot,
+        contextMs: Int,
+    ): PreviewRequest {
+        val wantSamples = if (contextMs > 0) (contextMs.toLong() * 16L).toInt().coerceAtLeast(0) else 0
+        var prefixLen = 0
+        var prefixOff = 0
+        var prefixSrc: ByteArray = snap.pcm
+        if (wantSamples > 0 && plannerHistoryBytes > 0) {
+            val endAbs = snap.pcmStartSample
+            val historyEnd = plannerHistoryStart + plannerHistoryBytes / 2
+            val fromAbs = maxOf(plannerHistoryStart, endAbs - wantSamples)
+            val toAbs = minOf(endAbs, historyEnd)
+            if (toAbs > fromAbs) {
+                prefixLen = ((toAbs - fromAbs) * 2L).toInt()
+                prefixOff = ((fromAbs - plannerHistoryStart) * 2L).toInt()
+                prefixSrc = plannerHistory
+            }
+        }
+        val combined: ByteArray
+        val contextSamples: Int
+        val combinedStart: Long
+        if (prefixLen > 0) {
+            combined = ByteArray(prefixLen + snap.pcm.size)
+            System.arraycopy(prefixSrc, prefixOff, combined, 0, prefixLen)
+            System.arraycopy(snap.pcm, 0, combined, prefixLen, snap.pcm.size)
+            contextSamples = prefixLen / 2
+            combinedStart = snap.pcmStartSample - contextSamples
+        } else {
+            combined = snap.pcm.copyOf()
+            contextSamples = 0
+            combinedStart = snap.pcmStartSample
+        }
+        return PreviewRequest(
+            pcm = combined,
+            openStartSample = snap.openStartSample,
+            pcmStartSample = combinedStart,
+            snapshotEndSample = snap.snapshotEndSample,
+            contextSamples = contextSamples,
+            lastSpeechEndSample = snap.lastSpeechEndSample,
+            quietRunMs = snap.quietRunMs,
+            remainingToMaxMs = snap.remainingToMaxMs,
+        )
+    }
+
     private fun workerLoop() {
         while (true) {
             var ref: ChunkRef? = null
+            var previewReq: PreviewRequest? = null
+            var previewRunnerLocal: PreviewRunner? = null
             synchronized(lock) {
-                while (queue.isEmpty() && !workerShouldExit) {
-                    try {
-                        lock.wait()
-                    } catch (_: InterruptedException) {
-                        Thread.currentThread().interrupt()
-                        workerShouldExit = true
+                // 1. Prioridade estrita para a `queue`: prévia nunca entra na
+                // fila e nunca grava arquivo no spool.
+                if (queue.isNotEmpty()) {
+                    ref = queue.removeFirst()
+                } else if (workerShouldExit || stopping || cancelled) {
+                    // Sem fila e em teardown: nada de prévia; o laço termina
+                    // quando `workerShouldExit` (stop/cancel marcam os dois).
+                    if (workerShouldExit) {
+                        // sai do `synchronized`; o `break` vem fora.
+                    } else {
+                        try {
+                            lock.wait()
+                        } catch (_: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            workerShouldExit = true
+                        }
+                    }
+                } else {
+                    val cfg = previewConfig
+                    val pl = planner
+                    if (cfg != null && pl != null && pl.isInSpeech()) {
+                        val snap = pl.openSpeechSnapshot(cfg.maxAudioSamples)
+                        if (snap != null) {
+                            val decision = try {
+                                cfg.runner.shouldRunPreview(snap, queue.size)
+                            } catch (_: Throwable) {
+                                LivePreviewPolicy.Decision.Skip(LivePreviewPolicy.SkipReason.DISABLED, 2_000L)
+                            }
+                            if (decision is LivePreviewPolicy.Decision.Run) {
+                                // 4. Execução fora do lock: monta o request sob
+                                // o lock, libera, e executa fora.
+                                previewReq = buildPreviewRequestLocked(snap, cfg.contextMs)
+                                previewRunnerLocal = cfg.runner
+                                previewPreempted.set(false)
+                            } else {
+                                // 5. Espera sem busy-wait: reavalia a cadência
+                                // em até 250 ms (ou o menor tempo elegível).
+                                try {
+                                    lock.wait(250L)
+                                } catch (_: InterruptedException) {
+                                    Thread.currentThread().interrupt()
+                                    workerShouldExit = true
+                                }
+                            }
+                        } else {
+                            try {
+                                lock.wait(250L)
+                            } catch (_: InterruptedException) {
+                                Thread.currentThread().interrupt()
+                                workerShouldExit = true
+                            }
+                        }
+                    } else {
+                        // Prévia desligada ou fora de fala: `wait()` normal
+                        // (acordado por `feed()` quando chunk chega ou na
+                        // transição `inSpeech:false -> true`).
+                        try {
+                            lock.wait()
+                        } catch (_: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            workerShouldExit = true
+                        }
                     }
                 }
-                if (queue.isNotEmpty()) ref = queue.removeFirst()
             }
-            if (ref == null) break
+            // Prévia *latest-only* fora do spool: nunca altera contadores,
+            // `spoolBytesLive/Peak`, `indexHighWatermark` nem `isBalanced()`.
+            if (previewReq != null && previewRunnerLocal != null) {
+                try {
+                    val req = previewReq
+                    val runner = previewRunnerLocal
+                    runner.runPreview(req) { previewPreempted.get() }
+                } catch (_: Throwable) {
+                    // Prévia nunca derruba o worker nem contamina o terminal:
+                    // exceção do runner é descartada (o definitivo segue).
+                }
+                continue
+            }
+            if (ref == null) {
+                val shouldBreak = synchronized(lock) { workerShouldExit && queue.isEmpty() }
+                if (shouldBreak) break
+                continue
+            }
 
             val taken = ref
             val chunk: Chunk? = try {

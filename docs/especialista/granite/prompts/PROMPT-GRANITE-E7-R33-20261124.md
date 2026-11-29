@@ -1,0 +1,21 @@
+# Granite Lab — E7 R33: fechar a prova de timeout local
+
+Você é o executor Granite STT. **Antes de começar, crie a lista nativa do Harness (`todo_write`)** para RED, correção, focais e entrega. Atualize ao avançar. Rodada curta, limitada a uma fronteira. Leia o [parecer R32](<docs/especialista/granite/pareceres/PARECER-E7-R32-20261124.md>).
+
+**F10 · tentativa `E7-R33-20261124`.** Use cópia nova em `D:/Projetos/granite-lab/build/E7-R33-resultados-20261124/host-rc/`. **Só PC: zero ADB real, inclusive busca/resolução; zero aparelho, zero trava física e zero campo.** Somente stub inerte e executáveis locais explicitamente identificados. Não peça autorização, não assine ato real, não habilite campo, não rode verify/launch/forward/contenção/retirada reais, não toque H1, APK, F01, C86, F2, SIG ou publicação. Preserve R14–R32, com as anomalias históricas R17/R25; não ressele versões antigas.
+
+## 1. RED e GREEN do timeout
+
+- Use o bruto R32 `p4-timeout` como RED: mostra um helper efetivamente criado com nome não absoluto embora o agregado diga `auxiliares=0`. Não repita a resolução por nome. Se precisar demonstrar atribuição errada, use processo simulado local ou recibos sintéticos; associe o `wait()` do helper ao seu próprio recibo, nunca ao último alvo.
+- Feche o **caminho ativo do stub**: runtime absoluto com digest esperado vindo da configuração confiável do ensaio (não apenas hash medido na hora), argumentos internos e stub inerte sem descendentes. Para o escopo de um único filho sem descendentes, prefira encerrar pelo próprio handle e confirmar pelo resultado do `wait`/`poll`, com prazo de limpeza explícito e sem criar helper. Se usar auxiliar, exija caminho absoluto e pin independente, e conte separadamente. Não prometa limpeza de árvore não instrumentada nem encerramento remoto. Se o isolamento não puder ser provado, marque trilha bloqueada; não troque o ensaio por callback e chame de subprocesso.
+- Grave recibos por instância/PID: pedido, criação observada, marcador do corpo, pedido e confirmação de encerramento e RC. Reconcile totais alvo/auxiliares com recibos. Timeout deve produzir medição não utilizável, mesmo com stdout plausível; se o término não for confirmado, classifique incerto. Cubra nominal, pin divergente, falha de criação sem PID, timeout, RC não zero, ausência de LF, zero filho quando o deadline vence no journal e zero filho na releitura. Não use `PATH`, `ComSpec` externo ou busca por ADB como teste negativo.
+
+## 2. Regressão e critério de parada
+
+- Reexecute focais de posse A1/A2/B, reentrada do mesmo ato em processo novo, guarda pós-journal e retorno indurável. Preserve catálogo, ACQ bracketado, limite de amostra e de sessão. Não repita a matriz inteira nem reabra H1/pins. Identifique separadamente regressão reexecutada, evidência herdada e o que não foi medido.
+- Entregue uma tabela de prontidão: verificação de host, instalação/ACL e autoridade reais, continuidade após perda indistinguível, medições ainda necessárias no aparelho. Separe condições de uma futura leitura das condições H1; não trate `config_id` confirmatório como congelado. Proposta não executável e modelo não assinado. Se os focais fecharem, devolva para parecer sem inventar mais trabalho de campo: ainda exigirá ordem escrita nova e exclusiva do Gustavo, e neural só depois e com outra ordem.
+- Sele candidato e dependências ativas, fixtures, recibos reais, timing, retorno/testemunha, contadores, RED/GREEN e avaliação. JSON primeiro, schema v3 + `FormatChecker`, Markdown final com SHA concordante entre JSON e manifesto, caminhos únicos, negativos de custódia e segundo selo sem ciclo. Não declare contagens que o bruto não sustenta.
+
+**Relatório obrigatório mesmo em bloqueio:** `D:/Projetos/SIG/docs/especialista/granite/relatorios/E7-R33-RELATORIO.md`. Abra com a decisão sobre timeout, alvos e auxiliares observados, regressões focais e **zero ADB/aparelho/trava física**. F10.01/.02 parciais; F10.03–.08 não executadas; fonte→build parcial, `config_id` confirmatório não congelado; F01 fora.
+
+Em `D:/Projetos/SIG/docs/especialista/granite/evidencias/E7-R33/`, entregue relatório JSON, validação, gates, mapa, selo, brutos e proposta/modelo. `prompts/` e `relatorios/` sem subpastas. **PC verde não autoriza campo.**

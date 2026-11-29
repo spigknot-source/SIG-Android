@@ -15,6 +15,23 @@ package br.gov.sp.pcsp.launcher
 class WhisperOrtHtpFalha(motivo: String, cause: Throwable? = null) :
     RuntimeException("htp: $motivo", cause)
 
+/**
+ * R130/T02 — FALHA DE CAPACIDADE, não de HTP.
+ *
+ * O cache self do decoder tem 199 posições de passado. Chegar na posição 199
+ * (`WhisperNpuModelos.Posicao.LIMITE`) é um fato **esperado** do contrato do
+ * pacote, não um defeito da rota: contá-lo como falha HTP desligava a NPU do
+ * processo inteiro e tirava o `turbo` do ar por causa de um áudio longo no
+ * `tiny` (defeito verificado na R129).
+ *
+ * Quem trata é o produtor: refaz o MESMO pedido na CPU (com chave de CPU
+ * distinta), preserva a transcrição e rotula o resultado pelo que rodou. Não é
+ * subclasse de [WhisperOrtHtpFalha] de propósito — o `catch` de HTP não pode
+ * capturá-la por acidente.
+ */
+class WhisperOrtCapacidadeExcedida(val motivo: String, cause: Throwable? = null) :
+    RuntimeException("capacidade: $motivo", cause)
+
 /** Sessão EPContext já aberta (QNN HTP); injetável para prova JVM. */
 internal interface WhisperOrtHtpSessao : AutoCloseable {
     /** Recebe o log-mel no dtype do wrapper e devolve o hidden no mesmo dtype. */

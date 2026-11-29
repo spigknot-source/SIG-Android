@@ -1,0 +1,48 @@
+[
+  {
+    "timeout_ms": 1800000,
+    "run_id": "m-tiny-vulkan",
+    "fixture": "F-CURTO.wav",
+    "model": "tiny",
+    "backend": "vulkan",
+    "cold": true,
+    "reps": 3
+  },
+  {
+    "timeout_ms": 1800000,
+    "run_id": "m-base-vulkan",
+    "fixture": "F-CURTO.wav",
+    "model": "base",
+    "backend": "vulkan",
+    "cold": true,
+    "reps": 3
+  },
+  {
+    "timeout_ms": 1800000,
+    "run_id": "m-small-cpu",
+    "fixture": "F-CURTO.wav",
+    "model": "small",
+    "backend": "cpu",
+    "cold": true,
+    "reps": 3
+  },
+  {
+    "timeout_ms": 1800000,
+    "run_id": "m-small-vulkan",
+    "fixture": "F-CURTO.wav",
+    "model": "small",
+    "backend": "vulkan",
+    "cold": true,
+    "reps": 3
+  },
+  {
+    "fixture": "F-CURTO.wav",
+    "reps": 1,
+    "cold": true,
+    "backend": "opencl",
+    "modo": "prod",
+    "timeout_ms": 1800000,
+    "run_id": "m-v3Turbo-opencl-prod",
+    "model": "v3Turbo"
+  }
+]

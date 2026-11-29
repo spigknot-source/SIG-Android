@@ -1,0 +1,24 @@
+[
+  {
+    "run_id": "s10",
+    "cenario": "S10",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "stopMs": 30000,
+      "pcm": "c1_75s.pcm"
+    }
+  },
+  {
+    "run_id": "s11",
+    "cenario": "S11",
+    "reps": 3,
+    "timeout_ms": 900000,
+    "extras": {
+      "modelA": "tiny",
+      "scrollUpdates": 12,
+      "pcm": "c1_75s.pcm"
+    }
+  }
+]

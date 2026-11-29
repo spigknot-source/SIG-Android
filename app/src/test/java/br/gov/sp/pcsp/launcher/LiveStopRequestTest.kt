@@ -7,14 +7,17 @@ import org.junit.Test
 import java.util.Collections
 
 /**
- * R13/F2-fix — o STOP do usuário no caminho AO VIVO é um PEDIDO DE CANCELAMENTO
- * do job em voo.
+ * R13/F2-fix + R01/Frente C (pós-R01) — separação `Parar` vs `Cancelar`.
  *
- * Achado F2 (piloto live, 2026-10-19): clique real em parar com janela em voo
- * deu pedido→terminal de 29.044 ms. A causa não é o nativo: no instante do
- * clique NENHUM pedido foi emitido — o stop só parava de capturar e esperava a
- * janela terminar; o primeiro (e único) cancel saiu do `onDestroy`, 29 s depois,
- * e abortou a janela SEGUINTE em 947 ms.
+ * `Parar` normal (botão vermelho do microfone ao vivo) NÃO é pedido de
+ * cancelamento: chama `liveMicPipeline?.requestStop()`, que drena a cauda
+ * (`LiveVadSegmenter.flush()` → `kind="tail"` → worker drena + reparo
+ * deferido + `committer.finalize()` → `SOURCE_TERMINAL`). Nenhum texto é
+ * perdido na parada normal.
+ *
+ * `Cancelar` explícito continua sendo [LiveStopRequest] (`pipeline.cancel()` +
+ * `committer.cancel()` + `SOURCE_CANCEL_DROP`): o pendente é descartado e a
+ * cauda não é publicada.
  *
  * Contrato exigido destas unidades (o que a célula física cobra):
  *  - o stop encaminha UM cancelamento por-dono para a geração do job ao vivo;

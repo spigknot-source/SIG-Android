@@ -1,0 +1,89 @@
+{
+  "bloco": "B4 - armazenamento baixo/erro de escrita via metodo seguro (driver: chmod 500 ou arquivo-bloqueio em subdir do sandbox, >=1GB livre, restaura depois). 2 modos x 3 rotas = 6 celulas.",
+  "celulas": [
+    {
+      "cena": "ESPACO",
+      "extras": {
+        "alvo": "art-lab/lab-write-probe/t05-espaco",
+        "backend": 1,
+        "modelo": "tiny",
+        "modo": "DIR_SEM_PERMISSAO",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-esp-dir-arq",
+      "timeout_ms": 600000
+    },
+    {
+      "cena": "ESPACO",
+      "extras": {
+        "alvo": "art-lab/lab-write-probe/t05-espaco",
+        "backend": 1,
+        "modelo": "tiny",
+        "modo": "DIR_SEM_PERMISSAO",
+        "pcm": "F-CURTO.pcm",
+        "rota": "BRANCO"
+      },
+      "reps": 1,
+      "run_id": "t5-esp-dir-bra",
+      "timeout_ms": 600000
+    },
+    {
+      "cena": "ESPACO",
+      "extras": {
+        "alvo": "art-lab/lab-write-probe/t05-espaco",
+        "backend": 1,
+        "modelo": "tiny",
+        "modo": "DIR_SEM_PERMISSAO",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-esp-dir-ver",
+      "timeout_ms": 600000
+    },
+    {
+      "cena": "ESPACO",
+      "extras": {
+        "alvo": "art-lab/lab-write-probe/t05-espaco",
+        "backend": 1,
+        "modelo": "tiny",
+        "modo": "ARQUIVO_BLOQUEIO",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-esp-blq-arq",
+      "timeout_ms": 600000
+    },
+    {
+      "cena": "ESPACO",
+      "extras": {
+        "alvo": "art-lab/lab-write-probe/t05-espaco",
+        "backend": 1,
+        "modelo": "tiny",
+        "modo": "ARQUIVO_BLOQUEIO",
+        "pcm": "F-CURTO.pcm",
+        "rota": "BRANCO"
+      },
+      "reps": 1,
+      "run_id": "t5-esp-blq-bra",
+      "timeout_ms": 600000
+    },
+    {
+      "cena": "ESPACO",
+      "extras": {
+        "alvo": "art-lab/lab-write-probe/t05-espaco",
+        "backend": 1,
+        "modelo": "tiny",
+        "modo": "ARQUIVO_BLOQUEIO",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-esp-blq-ver",
+      "timeout_ms": 600000
+    }
+  ]
+}

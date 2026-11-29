@@ -1,0 +1,213 @@
+{
+  "bloco": "B3 - modelo ausente/vazio/truncado/corrompido no sandbox do lab (driver faz backup+sabotagem+restauracao com SHA). 4 cenarios x 2 rotas x 2 backends = 16 celulas.",
+  "celulas": [
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 0,
+        "cenario": "M1",
+        "modelo": "tiny",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m1-arq-cpu",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 1,
+        "cenario": "M1",
+        "modelo": "tiny",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m1-arq-vk",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 0,
+        "cenario": "M1",
+        "modelo": "tiny",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m1-live-cpu",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 1,
+        "cenario": "M1",
+        "modelo": "tiny",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m1-live-vk",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 0,
+        "cenario": "M2",
+        "modelo": "tiny",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m2-arq-cpu",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 1,
+        "cenario": "M2",
+        "modelo": "tiny",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m2-arq-vk",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 0,
+        "cenario": "M2",
+        "modelo": "tiny",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m2-live-cpu",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 1,
+        "cenario": "M2",
+        "modelo": "tiny",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m2-live-vk",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 0,
+        "cenario": "M3",
+        "modelo": "tiny",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m3-arq-cpu",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 1,
+        "cenario": "M3",
+        "modelo": "tiny",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m3-arq-vk",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 0,
+        "cenario": "M3",
+        "modelo": "tiny",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m3-live-cpu",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 1,
+        "cenario": "M3",
+        "modelo": "tiny",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m3-live-vk",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 0,
+        "cenario": "M4",
+        "modelo": "tiny",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m4-arq-cpu",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 1,
+        "cenario": "M4",
+        "modelo": "tiny",
+        "pcm": "F-CURTO.wav",
+        "rota": "ARQUIVO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m4-arq-vk",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 0,
+        "cenario": "M4",
+        "modelo": "tiny",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m4-live-cpu",
+      "timeout_ms": 300000
+    },
+    {
+      "cena": "NEGATIVO",
+      "extras": {
+        "backend": 1,
+        "cenario": "M4",
+        "modelo": "tiny",
+        "pcm": "F-LIVE-C4.pcm",
+        "rota": "VERMELHO"
+      },
+      "reps": 1,
+      "run_id": "t5-neg-m4-live-vk",
+      "timeout_ms": 300000
+    }
+  ]
+}

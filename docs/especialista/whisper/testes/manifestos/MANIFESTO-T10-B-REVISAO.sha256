@@ -1,0 +1,5 @@
+4cb0da9aef3a8a3026d4913c0ec665c80ce0dc0e17546356aae95a4c4f4129c1  docs/especialista/whisper/testes/evidencias/T10-B-revisao/b2-tela-inativo__TELA__r1.jsonl
+6d78d41547c715fd011432361e8062294c2a76a8fe76ab9e24ade49ecc5deef9  docs/especialista/whisper/testes/evidencias/T10-B-revisao/b3-turbo-npu-c4-novo__LIVE__r1.jsonl
+f8115a28d0c519031648d0ed9242f6e732e60391c4d7263b65ca6091fa3873be  docs/especialista/whisper/testes/evidencias/T10-B-revisao/b3-turbo-npu-c4-reuso__LIVE__r1.jsonl
+3a916a6686db72da532e99a1681be31ad9d1f71350f62b5946ae87dad9e63c21  docs/especialista/whisper/testes/evidencias/T10-B-revisao/logcat-htp-admissao.txt
+362e9c88215f0a46b15c32a21a23a5acec9df584357efbc09713c7065d52b9b2  docs/especialista/whisper/testes/evidencias/T10-B-revisao/whisper_ort_htp.xml

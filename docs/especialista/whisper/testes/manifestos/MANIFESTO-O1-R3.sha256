@@ -1,0 +1,693 @@
+69bc91bdc364943015f55ba570b2078b3c5051a83c222c243199f5e5deed5625  docs\especialista\whisper\testes\defeitos\DEF-ORT-009.md
+f55d1321833ae67b37447db16774fd13a629dd5717cab8e72d9374d43490480f  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\aparelho-props.txt
+e748bd04960c83e560a063dcc1fb0e18958f736ab61ea3315b0b62c6e943d661  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\apk-rodada-sha.txt
+658fc0b1ed7578dc96d2fd0e8ac80439f9b514a9ca1a4d5c0a4b1c1c308e6e28  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\apk-sha.txt
+db6ca886095b1abcde713e87fab6666ea6b8d5d170fd7a99b88e75866f1707fd  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\battery.txt
+f57758890ad74819210771c070fea278f08ba46ddfc2278b0e33ee8adf40cc24  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\head-antes.txt
+1ee23407d5cb583a976cb564256341eb2b6945ca738b6ffb03801df5fa2f745c  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\ort-active.txt
+71517529f5742fdff26bed44a89ea933eda8de4ffb6f603106bfee74fafa0b3d  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\pkg-launcher.txt
+d83c208d0c442bc62d2af675fccc2475a77c35d647e0f764da94f8b03c76b28f  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\pkg-whisperlab.txt
+fc7e6993fdf368e39971cbed5de3acbb0f72de64f14088e824aa92570b55ba3d  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\pm-path-whisperlab.txt
+362e9c88215f0a46b15c32a21a23a5acec9df584357efbc09713c7065d52b9b2  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\prefs-whisper-ort-htp.txt
+bc79f59226b805793c8090562f01e7f41356c0558b189b2563c1c004d9915463  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\prefs-whisper.txt
+334bb6918bc7de46f364562b38db8eb16a7c5cedce71a7a4993c4c1d5be9465f  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\sha-baseline.txt
+3ca240e30f987baf133f1b05980c601c44464285481b00debb27c715f5607016  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\storage.txt
+a85b6a468e70f16e6179ef898d72c327070f55a6823b6b80e7f5b205a6ff4794  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\testDebugUnitTest-prevoo.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\testDebugUnitTest-prevoo.log.err
+6a35e82634e973f22ef71fd1ab2c40beadf9f718817887aa4b567982744e4d8d  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\tests-prevoo-totais.txt
+13f8e8890452bf446570179fa42c342f620a6d55d053c61aa3440436ee68cb2e  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\tests-prevoo.pid
+eb97e54a3de019703b07525e060546ce32d94ab94d3aed619a84587508237580  docs\especialista\whisper\testes\evidencias\O1-R3\00-prevoo\thermal.txt
+db326f25944570cf01aa0f3d12f3ed5bea5345e8f9eec1dc1aa6af593993b974  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j1-j4-j5-r2.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j1-j4-j5-r2.txt.err
+d55148f120e20edd92605ac8f0cd2272714368689f8d0f82af83e554a7a1dbcd  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j1-j5-r1.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j1-j5-r1.txt.err
+17bb6fe60ba5d8994d47232fd779ae68f90281e1634753a03248a1f3f24a444a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j2-r5.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j2-r5.txt.err
+98f00a85ce21bc32e66382ec180743c094dd7651a9e06be1b4630ce462f22bb8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j2-r6.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j2-r6.txt.err
+250948704459732b041f8c6181b7d9db062f05832042034f4d6073adc519c770  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j3-r3.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j3-r3.txt.err
+dd4b814f286333535c12e660e17a9a9c69efd44af06c8d0dbbfbcc0413179847  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j3-r4.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\am-instrument-j3-r4.txt.err
+268fdffbacfcdbfb92a7bf3486c560050bf30afba24b5cb5373696850379ea56  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\am-instrument-j1-r1.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\am-instrument-j1-r1.txt.err
+0e4042bda1ca1301b20bca68a78a4754ae19f94547657b061c3596af8d137c17  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\am-instrument-j1-r2.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\am-instrument-j1-r2.txt.err
+7392cc562559010d6ca44807f4774e4760d942d625c56203203b9489064da128  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\am-instrument-j1-r3.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\am-instrument-j1-r3.txt.err
+b755820ee544c33ae18bae55c20c865e2448ba754e785946504b770461a435f6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\j1-cpp-small-janela.xml
+f6c71c06a09cc67caafce22331a6234bae456e8b217df4334ef81515c750538b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\j1-ort-small-janela.xml
+743a2caf1b8535bf4d2ac0e1859fe99c1acb0169460df8338f11c65a39896fb3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\o1r3-r1-j1-j1-cpp-small-sessao.jsonl
+2369bbc4b3f686ba76f590c47e11a85dac6c4e792ecee369a8cf2be800e0ce81  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\o1r3-r1-j1-j1-ort-small-sessao.jsonl
+aff59afbb773b1586c6a483d4d5b16dd96adee7fb78b7d1b2b5a652ae9b307fb  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\o1r3-r1-j1-logcat.txt
+95510f07147e398050363c53d6c6c7524224e5c4c61a7d52dc9f8af919b0d8ec  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\o1r3-r1-j1.json
+43e092b01a0a26ec3f6b78d71042b4936c3490684a0f4043c97f5c2cb8d7388b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\o1r3-r2-j1-j1-cpp-small-sessao.jsonl
+3f7cdc7f46018400b9426279ea2c2dbf1ea4b7866275acc185cc5ff65722776e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\o1r3-r2-j1-j1-ort-small-sessao.jsonl
+6a2d53d8fc14a4cf56ae8bb528df95567665ed47a4ec85dbfe8861698d6e2366  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\o1r3-r2-j1-logcat.txt
+bab0d39085dd75adbfa35daa7ba18ad7ae352d58c923dd19a4f9dd828c185fc6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\o1r3-r2-j1.json
+01179818f37fcc2d8e0596cc40eb53841436be6baa570002786cd3cda9da1cd1  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 10h51\log.txt
+b33b179cfaf8b61d2a27be41e9efe67d4eb835bd3cc7eece4425288b1deef36b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 10h51\saida.json
+edae56b711e5b9e7c0316f95c1b5c927a82941b4faa22789e693be108d2bdc53  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 10h51\saida.jsonl
+c5a0be8af96196a464ad9e38b50dc3ec821a20ace627e2dcd00d6c9196fdeebd  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 10h51\SHA256SUMS.txt
+01a85a59d33e1a64c71d488111df4f244d75762bf3cfc5572a863431ddddafbf  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 10h51\terminal.txt
+24b26343e4a357014282fd37438aa776c49052345b197a340822cde7d684af20  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 10h51\transcricoes.html
+274127a532114ccf1f0a4b85fafdea909b665017f7684fdc2e9a3236397c45ca  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 10h51\transcricoes.txt
+26abe61d4f0b597a04c8d33ac7a49fd104bbe5921c6a6af411821e4d5bf8eac6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h10\log.txt
+e47fda86c6705ac845662bb57f0f05e17b8b5c3d065d80b379c07f895cc3b262  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h10\saida.json
+582908c4ac2f6d768417d525cd34867f56663cf7d8059e8f8e251a10722cd652  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h10\saida.jsonl
+f88073d369b80a220770e65412a09bc7f30bfcc0aba050444a1defb180191a2b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h10\SHA256SUMS.txt
+1aaa535906c920c84e9b9f302b1277f974d676ffa6ecfcfa2c02a221621ab8a6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h10\terminal.txt
+29d2f7f3eb3779f1e23ac4063263b636640d7953696e82a84017d14853a44e3a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h10\transcricoes.html
+7b925c799a40bfc003ea5dc8910053015bb89144cedfc6c8d1d1606ab545f40a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h10\transcricoes.txt
+192dc16468b095c1a3659c3c3e87d088c4a50e0811dd565a960694730de4d1ef  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h11\log.txt
+21578f95ca263eba43a73f32c797fbb874a849b2da9818a3e134617cf5c2004b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h11\saida.json
+b1a44861727533b2a1ebea325ca88ff9c6411b2a8e5086a463feed963a69f0ba  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h11\saida.jsonl
+3d63a71dd75d36c777c598c709b15dc19e2c8fb5d3c974989986ff2d0b5b0424  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h11\SHA256SUMS.txt
+9787aab594047d14df056ccc1f0b8dd4d9547888c0e8c809e870cb3967e442e2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h11\terminal.txt
+280a50c08a39c22001f2251a85eb1073c602400d1ef3798f97a009e76ac86f03  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h11\transcricoes.html
+1371f3d4234f20ef9cae0a65129f6301827f993726b4c4b3ef8bef6ef3e02ed9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\saida-2026-11-28 as 11h11\transcricoes.txt
+2608b749a1d27c0b617ace03068b04de375cda9afb3382d9753be8f47dabfe48  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\j1-r3-j1-cpp-small-sessao.jsonl
+d56faae6d88ab7ba75e3ad9b0d79f8266255be758734965b398f860a9b3cc53e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\j1-r3-j1-ort-small-sessao.jsonl
+182669ae68742a893ade90fb88f8497193cd7f63bf5e8c6e20e07cb1a448c995  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\j1-r3-logcat.txt
+293fa458c1b0fd0e6f7c3cb9054da832ef4a09724ac668ea893109f6ef3cbac9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\j1-r3.json
+540224837bc12e398dc26e37fa8ad9215dab6b0549e1e65e66d785c5b722b9dc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\saida-2026-11-28 as 10h35\log.txt
+d21eac42094cbf4df6a7e6d79496356f4e7f4e9753c37713656eb1475705a3c3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\saida-2026-11-28 as 10h35\saida.json
+c54aa0778a148c0597d015d35b1d4b72117bcd7d429b2d70f8029cc6f71916d4  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\saida-2026-11-28 as 10h35\saida.jsonl
+258878a0cf4849389d395a486a55b078a3399241c869d051b1c5c40d8ca45c2d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\saida-2026-11-28 as 10h35\SHA256SUMS.txt
+9ee854a65e9df598651e180ad349b1c089881f1f3679668d0dd7f8e1e53c08a0  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\saida-2026-11-28 as 10h35\terminal.txt
+65a9596cb6dadf168bbd6c7fff81c389712baa9c846b4aab270e4baa84d9432a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\saida-2026-11-28 as 10h35\transcricoes.html
+1f917a65e56a92396dbaf7c919d668da0860e8b3d903e06cef41964d5cae9889  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J1\tentativas-pre-fix\saida-2026-11-28 as 10h35\transcricoes.txt
+c1fd67ed03b197992083fa56c002dce46f6928b15f792bbba42f19e4cf3c8782  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\am-instrument-j2-r17.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\am-instrument-j2-r17.txt.err
+b755820ee544c33ae18bae55c20c865e2448ba754e785946504b770461a435f6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j1-cpp-small-janela.xml
+f6c71c06a09cc67caafce22331a6234bae456e8b217df4334ef81515c750538b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j1-ort-small-janela.xml
+a097890931bd23a333368c675966927b768b757df9fa36dba4ea9c1840d7e3fc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-arquivo-cpp-a-final.xml
+4d97fd687299aefdd9cd47223b697077ba9df50c61e1e2ba99a42213668a2a52  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-arquivo-cpp-b-final.xml
+bcbcb9627cd23386c5dbe1768365d73fcf832151d5a5788129c36e79087f3103  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-arquivo-ort-a-final.xml
+8c99171d6835475ac764ae5a9b5f0ecae63c7df6a8c2f342b505f6ec1b54a395  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-arquivo-ort-b-final.xml
+52b9e0859186fc69c8319a2239b131dbfd344dd5b4f0e3a2adf1af5b05557305  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-branco-ort-a-final.xml
+dad43c8084b7da83eaec996e6c3b707344c95fc23bef6c270faf45add980385a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-branco-ort-b-final.xml
+e0c339a79f5241041cacef6069e56bdea644ffde13412cbf8b322d06e27c51ef  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-vermelho-cpp-a-final.xml
+369a54e048503512952195985e60148539d7ee9d32f3718fc59ba625a72e6579  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-vermelho-cpp-b-final.xml
+77953ca3abc820f2fdd52c90a7e1e5aa305133196c31ea2601722509f531db17  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-vermelho-ort-a-final.xml
+b395f229b08cd592e908879f7918d3d68ceb7b9893c30fab8458e265783d020e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-base-vermelho-ort-b-final.xml
+9441f61c7d0de44bb7dac4f47ce1f6d6eceda1b23f9dc9d4d4ab38f119c3cb1e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-arquivo-cpp-a-final.xml
+8f5f95e3812f8f759469830cc9d3bdea38364154a64bfe258c9eeaf5c7622b36  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-arquivo-cpp-b-final.xml
+405ff54507cbd0f7d270d46bf009413f8700aac01a1911242f57f12d11096962  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-arquivo-ort-a-final.xml
+cac89f1f67b2f6f6aab43379032d62d41d9517b622a226fa648115d544226019  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-arquivo-ort-b-final.xml
+9048ed61726bed69399206eec6ea3020ad448a31b3042ed71fa3a113c1e2e1be  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-branco-ort-a-final.xml
+1b0a7cfaddddd085075853ab9eb7473e3fe2925200a79363683c0cf43d2e2a56  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-branco-ort-b-final.xml
+c038305073cc6608cd4d8995dac820c0beee2c0fdd98a58c484ab7967ad13d70  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-vermelho-cpp-a-final.xml
+0e557ccdf2ef59104494e13a17c46d8eecf204ef16134721aac50030ffb94542  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-vermelho-cpp-b-final.xml
+a6567071b3cc22a970b4f8020cbc6719402089ae43f7c619782e84fcfe58b9e9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-vermelho-ort-a-final.xml
+7ae1255798c53d89702ca2003e124c49d2636d16b0c45d740d53be99d75bc8bc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-small-vermelho-ort-b-final.xml
+a3aa61a016315e9b2eb54ace7a99a0dc6e0e7251bc8513ab4e5b2e4ab6d88341  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-arquivo-cpp-a-final.xml
+e5f1c3453dcfeaf10c04ccef30f7a7e5e091d85bc9af3f04548839b60ca4c33f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-arquivo-cpp-b-final.xml
+f2ff8972747b3137f64bc26011f1ea0502a31784c240977f9850bbaf10fb5844  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-arquivo-ort-a-final.xml
+8dd6ebdb2283bc70b77c5ac27f28e8022230aa5fd5aebc9daaf396bd2059a553  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-arquivo-ort-b-final.xml
+87e3cca93670650c25a2b5c610bcaa008f8c6f1d940d507206e9420f3992393c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-branco-ort-a-final.xml
+2da94cff434b8b6246f6b9f0d3943ea50cda052d8bd626a95d9adf594359d7d8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-branco-ort-b-final.xml
+a3ee09d814964d7db434be98eea16fac0bfa3f072f704b8cc87c239ee8ede56c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-vermelho-cpp-a-final.xml
+18b67f56b7be2b604dc477d98eeb6a152f0e1894673cb020d0d73f6e9f0b9d49  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-vermelho-cpp-b-final.xml
+81e70729aa52f65d0e021ee9899e306c66156651628691bc6cf1a23062b95656  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-vermelho-ort-a-final.xml
+27ce006b9aa8c61c7c418d577eb7b7b410e04183227830e7fa81140f6fe8ba2e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-tiny-vermelho-ort-b-final.xml
+324d94ddc36ba8535977bd663fb35c4f51b181c3cf6a58717e710621d232b4af  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-arquivo-cpp-a-final.xml
+82b4b98bfa9c1ccbae5d66d79b8f16877770b9d86868a181d406ccdb0f08bf42  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-arquivo-cpp-b-final.xml
+86b2ee243a36dccee42e6bf330489194e8d538177a04ecd318b8a877fa815c03  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-arquivo-ort-a-final.xml
+eb3de5d8981e6859e3d428f9fb83c03ab4292b6a16d4fd9bf3091cfc79e34f7d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-arquivo-ort-b-final.xml
+31ebb61e4db9cd188d4a334cffb258ab744db72e1b7b71fd16743a708f3e6e39  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-branco-ort-a-final.xml
+2fe4c4a98c34fdcb0a1c3faf943bb80c4ec7309db2e2639ccd73bdfabb466049  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-branco-ort-b-final.xml
+60845961aa2774be3c87b65cd7a856f8e29055ccac29f764b4832e4e3a6a121b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-npu-recusa-a-final.xml
+484aaff64e277abff384eca71c381ab91fd8a95d6bcab31e6e45a2b5df90ca41  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-npu-recusa-b-final.xml
+3f76f3baf04ed31fde36c01778d49bf91e8ee6061881a3bb40cc433de7d94380  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-npu-recusa-ort.xml
+cf5a32e394597b800c4efdabb76af124173033a5348e5a8b0f792ec3b407e03b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-vermelho-cpp-a-final.xml
+d08c8859b72caf2cbbb6905eea7686b046fbf3e1b3727f0954d22ebc81e97010  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-vermelho-cpp-b-final.xml
+5dec625c3cf8bad900fa325037306de1d8b174acc820266ec500972c4feef632  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\j6-v3Turbo-vermelho-ort-a-final.xml
+fdb3b9ee6a27ab1d13f9b7d06ea6aee79744f777516e3430d5271d58516cb345  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r17-j2-j2-arquivo-sessao.jsonl
+54d2fff7c1f1d051f274aa001727e2b99b3e9b061f1d5957d40ce76fffd31a55  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r17-j2-j2-branco-sessao.jsonl
+75095954698a7b551cb333f9f48d4eddbb183f29e3fc26dff04ab32a37d46296  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r17-j2-logcat.txt
+ca7df2c912089986b5b8369353f0fc235696f8830d6dbb801ef60c953c01baab  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r17-j2.json
+f36bbf4c27ced45e617520493231fc39eb7def194874fa3129068e1eec69ba22  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r5-j2-j2-arquivo-sessao.jsonl
+d21f9ab4bfb6856b4d905e7586040d64fdb5a3f618613c0642d761570f5500d0  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r5-j2-j2-branco-sessao.jsonl
+6acd474698657672dc612bc3a2bfacd2d017a5d9db143870d2e43eeb6185c429  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r5-j2-logcat.txt
+7a71936bdfd126ad3b1b6aeb438976bb83b12b7d01576b74e6ef9017f662d5f6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r5-j2.json
+237655094c8db57e7556b17fd93cf9062f977cc8bcdb7b96524d9974c5990e35  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r6-j2-j2-arquivo-sessao.jsonl
+8b6c2a2638d9d79449b2da0bcfafae6a3a1d3f117cb13dcf0598e7a309a677d5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r6-j2-j2-branco-sessao.jsonl
+995993321c041d7016cb4b2bfd96800362c0ef207adfbcdd6824a00893786916  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r6-j2-logcat.txt
+91a1dc311a2ac3a476340092e8be256ccd2b0f0508394b0620ac9590089f1994  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J2\o1r3-r6-j2.json
+b755820ee544c33ae18bae55c20c865e2448ba754e785946504b770461a435f6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\j1-cpp-small-janela.xml
+f6c71c06a09cc67caafce22331a6234bae456e8b217df4334ef81515c750538b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\j1-ort-small-janela.xml
+3a4f7a2ead3bd0d3002b88e0b66ef834ab817f7571f3b2773ef05ea2f7859796  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r3-j3-j3-base-cpu-amostras.jsonl
+d0c8ef4993ffedb2883ea0e9c4abd91de2fe4925617d2cdc9ec79c7182fea8e4  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r3-j3-j3-base-cpu-sessao.jsonl
+fca7321cada2f35170a297af0111d6b3a65feba63714a6625bcc2326bcb9dda5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r3-j3-j3-tiny-vk-amostras.jsonl
+12fb0166a383b20f7dd7639afe4d651426f3ef6ee59dc28e9aedfe3cb1bff716  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r3-j3-j3-tiny-vk-sessao.jsonl
+e80779d8102202714892cb3f55808c66c978bf77ce70747169d5e0f40db8a227  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r3-j3-logcat.txt
+1e1005c53e90b0295610b4b5b56ba5349107cce1a3d1aa9c7f5d8f0ae430022e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r3-j3.json
+3c925e9ba6f56115987953a8574cae4557e3ea7d835f01f35ae2592b4ad59c4d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r4-j3-j3-base-cpu-amostras.jsonl
+54304e6f7b29133c50040114e06a406c35fee82b9b4ffc92531b75715fc3b6d0  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r4-j3-j3-base-cpu-sessao.jsonl
+b84e3a12b75e1dd6fdb1cbdd25541a74ae554f3d09b6619fb2d8c205c1070488  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r4-j3-j3-tiny-vk-amostras.jsonl
+50170a5cc7dcb3b73bf70e98665dbb7661dc20575ce0033b2ce2b7319d60871e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r4-j3-j3-tiny-vk-sessao.jsonl
+aedaf0bcd375c66852dee361753db0cac1bf98e9228c7ead280f60b8595c790b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r4-j3-logcat.txt
+beab6fa6daeabef9eb3b0f27596e7143bf9f7cb83ea4e91e93c49cce6e4c31bf  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J3\o1r3-r4-j3.json
+b755820ee544c33ae18bae55c20c865e2448ba754e785946504b770461a435f6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J4\j1-cpp-small-janela.xml
+f6c71c06a09cc67caafce22331a6234bae456e8b217df4334ef81515c750538b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J4\j1-ort-small-janela.xml
+531eefe60335823e6477fac06825da588199775b6f401e612a931c5a343e10a6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J4\o1r3-r2-j4-logcat.txt
+822ab12e95b02fd0e81247249222504dd4039333f41a2c55cfb46ee36f1ce099  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J4\o1r3-r2-j4-sessao.jsonl
+83b4817fb38096248620c0e838f83a639c3c4dadd97386cd6843082ffb54c099  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J4\o1r3-r2-j4.json
+b755820ee544c33ae18bae55c20c865e2448ba754e785946504b770461a435f6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J5\j1-cpp-small-janela.xml
+f6c71c06a09cc67caafce22331a6234bae456e8b217df4334ef81515c750538b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J5\j1-ort-small-janela.xml
+8461c7a36507569e343dd61b2212d519355c7708050d0b984261940074a11ea9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J5\o1r3-r2-j5-logcat.txt
+129c4a24dc7e0077d325039e49b267034373966cb7d292af65cf823c8400cf80  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J5\o1r3-r2-j5-sessao.jsonl
+e9026a6119dd90aa597a7fb940e979352cf3604e987a5bda8dd77a59c35f08f2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J5\o1r3-r2-j5.json
+452bf41e3e2699ac277013029304349f3380f6c41327a98e0fb1c67d2867dd84  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-base-r9.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-base-r9.txt.err
+371286f69c1edc693c29c37be00a956abd5ae8736cdedae6c19024f2929a57c9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-small-r10.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-small-r10.txt.err
+43cdc0bc60d0e7e0136a7d5e75076baf4bfa2fa3b130159822fa38d7ff350cc0  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-tiny-arquivo-ort-r7.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-tiny-arquivo-ort-r7.txt.err
+5e41dcad3e4e7b39402d35a8648a1577f0d3cb21c67310082b0e5fa063e824c5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-tiny-r8.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-tiny-r8.txt.err
+29a12f130618d8755cdaca05865247e1c39db5417482af7e247b73cacf97a9d2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-arquivo-cpp-r16.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-arquivo-cpp-r16.txt.err
+9ae47a518089eeb94aa183edc1367cc7e87df4f83259c06daa290ad2ba12e79c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-arquivo-ort-r14.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-arquivo-ort-r14.txt.err
+6fd11560e7f29b0894f80883061a9aa7d92d7de3bb4c14fc1bdeb5078b393c9c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-branco-ort-r15.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-branco-ort-r15.txt.err
+143f184b9b4e6cf6ff0eae96729a7921eea839489c8a01ad2455d1b48b20bde0  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-npu-recusa-r12.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-npu-recusa-r12.txt.err
+9eca84a33547abca531d49b662d02ea5b64134f6e909c6e15c14a37b235acd3d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-npu-recusa-r13.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-npu-recusa-r13.txt.err
+6f52a5a58385bc4fd71ff07d33b60c815f33ed32ec14ab4d70a7a8527639bc4c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-vermelho-cpp-r11.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-vermelho-cpp-r11.txt.err
+184942154da693121a43997ee2988d1ce5b6c32d43f7cbfd3250dc6ca9f2c117  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-vermelho-ort-r18.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\am-instrument-j6-turbo-vermelho-ort-r18.txt.err
+b755820ee544c33ae18bae55c20c865e2448ba754e785946504b770461a435f6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j1-cpp-small-janela.xml
+f6c71c06a09cc67caafce22331a6234bae456e8b217df4334ef81515c750538b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j1-ort-small-janela.xml
+a097890931bd23a333368c675966927b768b757df9fa36dba4ea9c1840d7e3fc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-arquivo-cpp-a-final.xml
+4d97fd687299aefdd9cd47223b697077ba9df50c61e1e2ba99a42213668a2a52  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-arquivo-cpp-b-final.xml
+bcbcb9627cd23386c5dbe1768365d73fcf832151d5a5788129c36e79087f3103  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-arquivo-ort-a-final.xml
+8c99171d6835475ac764ae5a9b5f0ecae63c7df6a8c2f342b505f6ec1b54a395  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-arquivo-ort-b-final.xml
+52b9e0859186fc69c8319a2239b131dbfd344dd5b4f0e3a2adf1af5b05557305  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-branco-ort-a-final.xml
+dad43c8084b7da83eaec996e6c3b707344c95fc23bef6c270faf45add980385a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-branco-ort-b-final.xml
+e0c339a79f5241041cacef6069e56bdea644ffde13412cbf8b322d06e27c51ef  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-vermelho-cpp-a-final.xml
+369a54e048503512952195985e60148539d7ee9d32f3718fc59ba625a72e6579  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-vermelho-cpp-b-final.xml
+77953ca3abc820f2fdd52c90a7e1e5aa305133196c31ea2601722509f531db17  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-vermelho-ort-a-final.xml
+b395f229b08cd592e908879f7918d3d68ceb7b9893c30fab8458e265783d020e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-base-vermelho-ort-b-final.xml
+9441f61c7d0de44bb7dac4f47ce1f6d6eceda1b23f9dc9d4d4ab38f119c3cb1e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-arquivo-cpp-a-final.xml
+8f5f95e3812f8f759469830cc9d3bdea38364154a64bfe258c9eeaf5c7622b36  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-arquivo-cpp-b-final.xml
+405ff54507cbd0f7d270d46bf009413f8700aac01a1911242f57f12d11096962  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-arquivo-ort-a-final.xml
+cac89f1f67b2f6f6aab43379032d62d41d9517b622a226fa648115d544226019  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-arquivo-ort-b-final.xml
+9048ed61726bed69399206eec6ea3020ad448a31b3042ed71fa3a113c1e2e1be  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-branco-ort-a-final.xml
+1b0a7cfaddddd085075853ab9eb7473e3fe2925200a79363683c0cf43d2e2a56  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-branco-ort-b-final.xml
+c038305073cc6608cd4d8995dac820c0beee2c0fdd98a58c484ab7967ad13d70  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-vermelho-cpp-a-final.xml
+0e557ccdf2ef59104494e13a17c46d8eecf204ef16134721aac50030ffb94542  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-vermelho-cpp-b-final.xml
+a6567071b3cc22a970b4f8020cbc6719402089ae43f7c619782e84fcfe58b9e9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-vermelho-ort-a-final.xml
+7ae1255798c53d89702ca2003e124c49d2636d16b0c45d740d53be99d75bc8bc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-small-vermelho-ort-b-final.xml
+a3aa61a016315e9b2eb54ace7a99a0dc6e0e7251bc8513ab4e5b2e4ab6d88341  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-arquivo-cpp-a-final.xml
+e5f1c3453dcfeaf10c04ccef30f7a7e5e091d85bc9af3f04548839b60ca4c33f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-arquivo-cpp-b-final.xml
+f2ff8972747b3137f64bc26011f1ea0502a31784c240977f9850bbaf10fb5844  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-arquivo-ort-a-final.xml
+8dd6ebdb2283bc70b77c5ac27f28e8022230aa5fd5aebc9daaf396bd2059a553  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-arquivo-ort-b-final.xml
+87e3cca93670650c25a2b5c610bcaa008f8c6f1d940d507206e9420f3992393c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-branco-ort-a-final.xml
+2da94cff434b8b6246f6b9f0d3943ea50cda052d8bd626a95d9adf594359d7d8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-branco-ort-b-final.xml
+a3ee09d814964d7db434be98eea16fac0bfa3f072f704b8cc87c239ee8ede56c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-vermelho-cpp-a-final.xml
+18b67f56b7be2b604dc477d98eeb6a152f0e1894673cb020d0d73f6e9f0b9d49  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-vermelho-cpp-b-final.xml
+81e70729aa52f65d0e021ee9899e306c66156651628691bc6cf1a23062b95656  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-vermelho-ort-a-final.xml
+27ce006b9aa8c61c7c418d577eb7b7b410e04183227830e7fa81140f6fe8ba2e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-tiny-vermelho-ort-b-final.xml
+324d94ddc36ba8535977bd663fb35c4f51b181c3cf6a58717e710621d232b4af  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-arquivo-cpp-a-final.xml
+82b4b98bfa9c1ccbae5d66d79b8f16877770b9d86868a181d406ccdb0f08bf42  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-arquivo-cpp-b-final.xml
+86b2ee243a36dccee42e6bf330489194e8d538177a04ecd318b8a877fa815c03  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-arquivo-ort-a-final.xml
+eb3de5d8981e6859e3d428f9fb83c03ab4292b6a16d4fd9bf3091cfc79e34f7d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-arquivo-ort-b-final.xml
+31ebb61e4db9cd188d4a334cffb258ab744db72e1b7b71fd16743a708f3e6e39  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-branco-ort-a-final.xml
+2fe4c4a98c34fdcb0a1c3faf943bb80c4ec7309db2e2639ccd73bdfabb466049  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-branco-ort-b-final.xml
+60845961aa2774be3c87b65cd7a856f8e29055ccac29f764b4832e4e3a6a121b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-npu-recusa-a-final.xml
+484aaff64e277abff384eca71c381ab91fd8a95d6bcab31e6e45a2b5df90ca41  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-npu-recusa-b-final.xml
+3f76f3baf04ed31fde36c01778d49bf91e8ee6061881a3bb40cc433de7d94380  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-npu-recusa-ort.xml
+cf5a32e394597b800c4efdabb76af124173033a5348e5a8b0f792ec3b407e03b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-vermelho-cpp-a-final.xml
+d08c8859b72caf2cbbb6905eea7686b046fbf3e1b3727f0954d22ebc81e97010  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-vermelho-cpp-b-final.xml
+5dec625c3cf8bad900fa325037306de1d8b174acc820266ec500972c4feef632  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-vermelho-ort-a-final.xml
+87e037791b497a283f16ffd1cb445a239b516d521eab95c569ff148711e82f42  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\j6-v3Turbo-vermelho-ort-b-final.xml
+8134907f40342fc84de92ad1321ed96a28aefddd8a88929bf7db745ae2e555fb  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r10-j6-j6-small-arquivo-cpp-sessao.jsonl
+4ba7df6e177ce2b4e7f32ea0690a7e9e31c7f544a0e3f80d4776bb70301838d4  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r10-j6-j6-small-arquivo-ort-sessao.jsonl
+9ea380cc2344e76d87b22762a35c7fbf264463cdef328a9c3bc21b4e6f722949  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r10-j6-j6-small-branco-ort-sessao.jsonl
+0112a4a318d80292960b3b1bfc84abb49765dba48ed28de8f440d32b1ad555ea  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r10-j6-j6-small-vermelho-cpp-sessao.jsonl
+c352374c836e00993932bb711b5023a7cfb0ae54923a5729ae367a05a949575c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r10-j6-j6-small-vermelho-ort-sessao.jsonl
+d661313fb2a3223da1435700fbbc48c1c8a5ffe84e13fb8e57aa5859973a609b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r10-j6-logcat.txt
+b962b479af36609138be709e3127d364356c36ec4b8365a9a7205cb5b34e38eb  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r10-j6.json
+33557d6270fb11580bea57f48d82918d76c4ca291936c81ea113664a22cc34d5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r11-j6-j6-v3Turbo-vermelho-cpp-sessao.jsonl
+0c2ab867bf8caa005b9907599bf77af2492be140f809aa6f908859666997ab68  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r11-j6-logcat.txt
+3243fbbacb7e16aef3e11277960f744f7bc8986a1d166013d6ee28973d44c1a5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r11-j6.json
+9481c33879117f8cd01c5d4c6f0e31b3eb26e015ad971ba416f6fe359ad583f6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r12-j6-j6-v3Turbo-npu-recusa-sessao.jsonl
+0ec0549b7a02c52eb92200e48b71089ad5f82d6736cb856229c77b4f8ba59421  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r12-j6-logcat.txt
+e2dcad6d15ed5f353893c3546dd2420ca59f3d077e37ebf4ea79090744bbc73e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r12-j6.json
+713d74723759f0c261dc9cf89198d3935da1e9dfb1a4dc2de75a8ba993f7ffa4  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r13-j6-j6-v3Turbo-npu-recusa-ort-sessao.jsonl
+59cbda4b0026c13e3d662fafd2c2790854c287ae4ef082ce45093239d99ca3bb  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r13-j6-logcat.txt
+bd78888e94b127a408f1ef5925560ddb9034918c29786db4f27aa7c206f0ab17  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r13-j6.json
+2813cedea8d51f6b982310aa5ec592ab2bfd5ec03b4e92504587f797e54a4844  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r14-j6-j6-v3Turbo-arquivo-ort-sessao.jsonl
+6c679bc6220566649d38f02a396f150cd9a105838da3e7d17cfc0e5cf3679868  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r14-j6-logcat.txt
+56ad48bfb2feff38011c53309b5d45b4787a60886134f65d2e199adcb963be9e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r14-j6.json
+4c4bd593da1941439ce1816b7b64b5970192c6fdeddce3744987c4643844cc98  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r15-j6-j6-v3Turbo-branco-ort-sessao.jsonl
+fdcd191abe28bdf3227439497a7762d58b7a52ee874e1aa15f508c7a8f934b2f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r15-j6-logcat.txt
+51fb186942b4a6e61742475c9fca3bb5cdabe794d6a374785715b56858a42128  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r15-j6.json
+6722d83acc7484bf45844a808bf3d670f294879082da4e95371b8b4a8820197f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r16-j6-j6-v3Turbo-arquivo-cpp-sessao.jsonl
+1165321e043ee9d96f7f8696305d1ed97ff7cf3eb1d8eda29dcc1cf40311af70  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r16-j6-logcat.txt
+90207d59e7fb9fc20a68c61b0546a8d7f6bb3a63e27062bcbabf41d63c2c6f7b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r16-j6.json
+f0750466cf3008cd903a7829a4f1bc764de5ea6a515339cfe53a7ddb7c15bc0c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r18-j6-j6-v3Turbo-vermelho-ort-sessao.jsonl
+ce6af06719effc1a378e6749e0c70ad8bea70e075417b2ed8b98f3b7056f50a8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r18-j6-logcat.txt
+9d4d79362ea1551284c3f28cc8c51b50e59ffba83da2df90382f5f042bbb3a97  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r18-j6.json
+0d87659d9a722693e28c6d0d17645c411f8b3243b238f5a2159bc5e3f78275fc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r7-j6-j6-tiny-arquivo-ort-sessao.jsonl
+62936ae8e7a510a5db316177524d8c5831ddb4312de486614e097bb193d38376  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r7-j6-logcat.txt
+2fdc1f9930426d762707bbcbd868cd646dfbbe0e6e7aeaceb56fed4a5fa58fc3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r7-j6.json
+9b29420868c171417b646d650a7562df8236684e10b05e17016dcbc6c2814c2a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r8-j6-j6-tiny-arquivo-cpp-sessao.jsonl
+c5f1f4d9f10241390feebfe9b1dfc0b36548cbac92b1ef0f6077bb3ba765bbf6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r8-j6-j6-tiny-arquivo-ort-sessao.jsonl
+da8936d9d8e1810ef61e3a9f0b5bdcc9860f5e13e1059f71c33377233f5b0dd7  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r8-j6-j6-tiny-branco-ort-sessao.jsonl
+38ef09f7b576ba0c1de36395b2a6608e68c0f4a8ebe9b4224031931a95833b8e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r8-j6-j6-tiny-vermelho-cpp-sessao.jsonl
+352058084202a96ea30ec66e297aeddfaedc5141c7cd08c81f11feb8d0a07ea8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r8-j6-j6-tiny-vermelho-ort-sessao.jsonl
+5a57a2de390a6f390a6448573e9ca4861119f8f6011d3b78c1df3df4b20fa894  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r8-j6-logcat.txt
+a49b69b161c948b0bf602c599e00366aae078f43efee00dec7d373e85344c42b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r8-j6.json
+92ec9677768deeb65128f916cd8cd24ba24f5d482727fb665409d5cb041a805a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r9-j6-j6-base-arquivo-cpp-sessao.jsonl
+d8de77cddc470ad84c118c2919aeffa2f972b1fde56c6d218b974389f55865c0  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r9-j6-j6-base-arquivo-ort-sessao.jsonl
+7bd7e272c06557b546741fd6bab411863b9f77018cb52ce6f960179c041366d2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r9-j6-j6-base-branco-ort-sessao.jsonl
+06e3e4fc272c983cee5ab3e42a59273f0109ddc4f605f66bf964917f77ac3b2a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r9-j6-j6-base-vermelho-cpp-sessao.jsonl
+dc37d41d471538d063efc9c4eab5845c1f8c22c7af863d6264b2e5cac19712be  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r9-j6-j6-base-vermelho-ort-sessao.jsonl
+ab02b93a40169aedb9af30a0fae931d6e739831e613ed701edd73fc9ca03152f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r9-j6-logcat.txt
+0399db8ad51adb704906ba6ca74975bdbc8460522b6e3ff06006711e3491f5ab  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\o1r3-r9-j6.json
+9958006dfd1de880c1d3f8270ad27fe50db0e8e24d0b3b2e4616810b1e0f3229  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_2\log.txt
+be58065b15c8fe55338e5203392ab89361b2848b14818ea52b8260131c2f0982  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_2\saida.json
+e1988a84a59fcb7fc3fda9de47921cdf77c524b1bcf5c7539e86391b3cb220e6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_2\saida.jsonl
+79a802e4cb639215e57a0c8647cbff95ad7bf1e7ca98f7ee2bbae1dbe4bbb310  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_2\SHA256SUMS.txt
+a3ad2dedbae76c943a6c685b01a30c5f1d2925c05f48c51bee666c1cb4c69d1c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_2\terminal.txt
+1a6361dd6e04e3bdaf55d453c790941cb985f2b785f6a8c8a2710256873f8a97  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_2\transcricoes.html
+ec68bf43a8c29a3e152b02ed5816a427e49375c7434f8767561750b9a438bf3b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_2\transcricoes.txt
+d43116c1cbaf404a735d0ba90562d8dc968c57606f122417cc6562afbef3c289  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_3\log.txt
+a06d293649b9f6d0a11c72380c928deff7ea7b03f8cc04f000611391dbd3a201  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_3\saida.json
+1d75a910337eda8827defcd7bac9e27c9ca8486e9bdf93191607bc75a3755bf6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_3\saida.jsonl
+144c965ef7dea2a456b8243f39fd6e18c39791f15796c5c1e92c4626922c9558  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_3\SHA256SUMS.txt
+f191f0a38c73cbe4efb16a87047c4aaebe9c3f672f273617e289832b5e627ef4  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_3\terminal.txt
+045111d66e76eb030cf76d846b49bf2718c52e6de284d1a0022d90e07a2de0e2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_3\transcricoes.html
+e969896385b4482dd7692b126b5a5b4c8632fb41ab9816ff0091f891de19dc9a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38_3\transcricoes.txt
+8f6045af6ac7415397d8d19ee689d39bed39a276dea6aae52ecd41909ab01f0d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38\log.txt
+0641441bca1ae6a7351ae98889d2dbce8c952f3634415a4b7a124ef3676df225  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38\saida.json
+71b7c412db8c417b7c455e80514c833e36146051db6a5f60c4b484a54c373094  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38\saida.jsonl
+0a26d65b637f6a7649a5c011d6ad407e5172e4065f083737ec13be33f4e3904e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38\SHA256SUMS.txt
+086c947e81babbe8166c869f595f6c1103735ac72d156109e9914708fd9acff4  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38\terminal.txt
+6db4e1894ecb56fea8ee96745052ebdfa15be38702e803ffbaa9fd7c35a8e35f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38\transcricoes.html
+7729074fb8696695ffd921de65f4bcb99e15847ba48fd293b57fd8ebbd996a14  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h38\transcricoes.txt
+3c652ae781a85874ab5d79983cbc6c6c25c286b0f004bdb0e08cacec72cccf15  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_2\log.txt
+40938fbedfee8e1c58c166961b7e506ca6a8294340cc8ac1084ffaec4a1a4ff8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_2\saida.json
+2b8b0d3f3df8a75fe8f083b1771204c69d51f7117c77b045660bbc887f1af060  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_2\saida.jsonl
+953e4bb5fb420fbb71d9b34b2ce454061aaef75be43ec38836b83d3d54e22f38  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_2\SHA256SUMS.txt
+688e1b363d499a2a3082d5f2dc9ef128a7de6cc060425d02d61457afae2943c9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_2\terminal.txt
+a13f2e148e17a62434989c7223cca9b8556a18d8fbe3c0d7de9f0db2369936e5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_2\transcricoes.html
+5fdbeaeea7a21208410772bc7473cf6e535632311af819570dccd50ad4be2b93  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_2\transcricoes.txt
+fa56a077a42f0338c3060d5ab86db7963ca081e89d9defb9bb6adc3f69e6adf9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_3\log.txt
+8ef980d25fae9ad7635f9dc53b2c933c78f9928e306f2e7d5e11702cc47c9bdf  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_3\saida.json
+6481c2213a27e5252b44006a2498dadd6a6b340f23e3ede904fa201a9fc69b44  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_3\saida.jsonl
+2e6a698cf87805d0268f7b01a5b9a29c1b4f0c6eb2e647683da413826250f82f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_3\SHA256SUMS.txt
+5dacc1dda9f96be9562c35e493613d830bee2ca017e9af9892a244f42cdb0152  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_3\terminal.txt
+6cf5fe4ca057c06017a5354c3670d879ce649c6fc7a81e8e6f2d84693f94e116  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_3\transcricoes.html
+9751a1d929ae07ad78082f6e138e8dfb7fe308ab564e95ba938e79bb382c8e2f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39_3\transcricoes.txt
+ebd9b51a98d1cccc5a107aceb6940a8d53b43ab98cc977d49a903f4c17374b99  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39\log.txt
+7bd6a84c14a95887dc5abf21d8c3b08fb5ee093fc83a0688fb11e4486eafa2e5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39\saida.json
+8b91adccaef6c70ebfec2c2b2180f7369fad0cdd2e02b38e36f1cb6133260390  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39\saida.jsonl
+7f540b945cdd1a0fcdbb688f045b2b9f42dfd42d2252a53f1b8a691942042dc9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39\SHA256SUMS.txt
+4a1cf87db1c2a4d5fbb495a3f53e54f73c656cb155fcc252ecc5ea0dc66ddba2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39\terminal.txt
+e65b4b7c3dfac87260131a608f4a702c29cd3c17360fff7e63b1108fa5c1dca1  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39\transcricoes.html
+3d02acdce6827257ca8a74f6cda08f620b8fe982c661f5bfb2fcb831c2a353a8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h39\transcricoes.txt
+75f8ab983c55725febdc630084fb9d5d9faaca1dccdaa541ee73064653e40fc1  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_2\log.txt
+2a4e36f8101adb2d5c03e5f70029ab1a86572a66f325f62e452415318bde68f9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_2\saida.json
+04b717b421b9b2ac7222df22a2e3afbd7c56a4af4818fb816590574fc5bbb0ac  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_2\saida.jsonl
+ed1ad5f0866c29b886f16cc306613534b86ba77f878b94ca9a40536b55deaf40  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_2\SHA256SUMS.txt
+aaeaa268fdc708d2b5b9b4f28cd79a8da55ba2d8ed8edc12e365db82c9dba76d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_2\terminal.txt
+bd566bd791f6fb6c9cba8cac6a6c2d8d8041f25e9741239b45e44d15cba9784a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_2\transcricoes.html
+962a3343f48b8927581f15225998fb9eaeb7ea1bca5c60cd7a2e45a6370c1624  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_2\transcricoes.txt
+b2bf0f2d70b14f761241e443ecd39ffaa9178536ad0fe1921e7bfd0a8a6380f1  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_3\log.txt
+e3739a4388f2324402f17c130c2cdf4397b629eaa8e92ae5c4a2c9fd01eadff9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_3\saida.json
+f182a98574f72f98f36d9fefb859d06dd4db3a53827da59bda7bce4d2592cee1  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_3\saida.jsonl
+edba755d5ef2abe2f651e9d5a755c5ad76380caf564f76c11b254e26d2fbfadd  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_3\SHA256SUMS.txt
+3797272b1c606a80d3139a217b3f63ab30b247e5ed21236bfd3926e35836a38f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_3\terminal.txt
+a61db7a5fa40f7fdc1f112762aa92120a25ede9d97fcab60fb871074c516570d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_3\transcricoes.html
+a4b0d2480a6ee3f864f65626352cbf92bc5f12cc4e0dd3e590b7a19d6eba52e7  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40_3\transcricoes.txt
+4811fb33c3e43975c34e2808b19936d8d7d0dc99c64e42a29c3e92a70808789b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40\log.txt
+fc753665e5254a4a5e3aee00bce99106d8cfeea8edfc4dc8c0c1e0a77ac747e7  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40\saida.json
+3bdad6a0bc5fde33c72b1a507fd7f83dada7292b5b20182b7d07b0c2cbecb4bc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40\saida.jsonl
+c6f13ff8fe901ac82d2e32edcd89a4c7b6aaa588ef8badd2be482ae883d134cc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40\SHA256SUMS.txt
+89c944b611b4df83f0e7822a33d1742a42008a174b3e0fd5506b3c57bfd2e265  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40\terminal.txt
+22e480e1245826e46d82de89be860876ca0e04a2acdf74057325fcf35bc16052  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40\transcricoes.html
+0fc12d2373f15169561234ecc1ca84d2b0ce117a36b0bab7d726d5459454df30  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h40\transcricoes.txt
+c4ebcc99c61f862e941cc97cf542db6443aacdceefdff89b7c3ccb89989201b7  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h41\log.txt
+92b1cc50d9e73cd9973b634a732522e70b1b3e9a2a60c041046ecb1f7dbf8559  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h41\saida.json
+2af3717c4852528ee10b8ef4c610bd2a172de87930a7f1d62989a08b885c09a2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h41\saida.jsonl
+12353d3018a3e75ec8660e4c48f8bcb611bfcccf80e02e6d1922d37cd799d933  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h41\SHA256SUMS.txt
+02a3d7f7415889916dc95c92700b512a17be4c1b85482db2bf1140c13e0d4ac7  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h41\terminal.txt
+ef86501e7a571f192a15c0d01dce6bd2f63ca1cce71d3a1843b79b8f0f0bbf5f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h41\transcricoes.html
+989a6b1eea90782d398f863c2d1b4d0927cf3e0321f91e4786e9df72a62b5bb8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h41\transcricoes.txt
+8b338238987d58d3c7188fc39e837c0e3584535fe02134f40140dec77fa2ba60  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_2\log.txt
+7e3fa834386dcc80e2e8fe989858e84d824fb51c867bfa68e132e06d393439a2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_2\saida.json
+f7fbede010a9d162108eeac716ed6aa4e5b4de54eb259ecfedb6f17a24ae85db  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_2\saida.jsonl
+131506b4f49da7d0f6babdd3454826c6aa3726dceb1c58accd0a0e1d1f0bbad3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_2\SHA256SUMS.txt
+a5f950d8bf80090f1e09fa0df27c914e07f687a9c0aa187c3bb1b7f1c4e4ced6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_2\terminal.txt
+b2bd5fc8078c21653d754b50a498ba489935d1ee6b0ee68e3e9c00b9ec8ab5cf  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_2\transcricoes.html
+2d92d4e8394b9e0fa2cdf04b1450d2f928ed9f6754dda79212396d293f459453  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_2\transcricoes.txt
+af0bb2ae36a9ad4b392da30d8ef10c4159f480e8495bfb681797a791182cab80  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_3\log.txt
+03de40ff8b4cb13d8c7e411a6d15389f176dd0d877484eb451f634e9308b0164  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_3\saida.json
+f1618c4bc0602df96b5bc2c7b3808298abd31d123b13571ef0022343e24d05a3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_3\saida.jsonl
+dbc3501aa2f059aecc19eb2329d70fea34ccad1ce23f79796b0f74687d497c36  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_3\SHA256SUMS.txt
+907fc676edc625e535dad7962e4830c412b18e04a94410c97981bad8c9dae96d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_3\terminal.txt
+e249f5bb0e52aa6c7da34926a7287e5ff18437ef01de2945fe8b1e33a2b0cd05  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_3\transcricoes.html
+d263c9dad197ced19a608c1c97c89ce621e78abdb9d8bfab79c973329adbd41f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_3\transcricoes.txt
+71f105cb3ac05b8442880e55bdcedcf73e59692c296fafc6796e4d3d8fef0853  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_4\log.txt
+417be703450746f9e5c5392e4cb1782f7a4224eb7e4355ed4db58f1b96abbdb9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_4\saida.json
+5c1c3d4fa1b83229fed599a70fa169ea974f396c603b5d167f143f2cbab7aae3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_4\saida.jsonl
+62bc41d265cb6790a179d8a176568e70cde9356584148092879d9537fc40d4a8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_4\SHA256SUMS.txt
+a818a0ef6c2706e4af282a7fe3c2762d8257b164791b4331dcbe3822d134a097  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_4\terminal.txt
+1cf76f5851f9d8216d5a209d3c5763cde20aa3e93077db95f4466f14f12b26c1  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_4\transcricoes.html
+8d751d3a738aa64adc19838f4cfa627dccda736483b0cdcff53f1015ebcad005  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43_4\transcricoes.txt
+8990a8c1ad508dc0ccdc7e75041b335136d2edc865454d04457f770c5e3e2614  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43\log.txt
+87f9a00a7809d26d4140c55c117406c2ae391b7152346aa301fa2c690cc4f75d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43\saida.json
+008b1a022de2d442e498ff0f8da25f136c997cd5a7fb90e21bcc02c6f4342d17  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43\saida.jsonl
+124cc0a40763a87fc54cc1459bfd10b75e06fd997c3eda314a60bf38cdf760c8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43\SHA256SUMS.txt
+8995ebb3dc4e12d2301a403c2ffc63613e05e6ca8785f908b64001a736aa35eb  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43\terminal.txt
+0c6d8a2f109c09b8ffe622d65e374d9a94a4187c107c598b97f84d3f9740257f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43\transcricoes.html
+0c0d93e4b1ae24e99825acf335b9c12fade97fb3538c9f46080203d13fc1b55b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h43\transcricoes.txt
+c6f419ceb635d063df73255b6b20c51b745324174c444d8c94adacab976f213f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_2\log.txt
+be3f85a2b0cb391d4e5d4dadc51db8a5b8339ad1aeee99ea8d501cdef2501c57  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_2\saida.json
+e50a0c5d876881a98aaaf322d0b5bb84ce03f0b5cabf6d13312d228177db1d3a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_2\saida.jsonl
+0991e6c45e6f454203a8b4d877d06a8ea52e7784ca7c0b2992b809b4f821bc7c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_2\SHA256SUMS.txt
+81c673de5cd8e8419233159fedded7172064d5e50cbc3759cdfa0b92eb97f065  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_2\terminal.txt
+74679090b142bb789abfd779fab8d1249b58512110bc0f06f66efc2af9f867a1  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_2\transcricoes.html
+a7949aa9441bea548436dfd65626cee2557ec1ae4cc9dc698d48d851304b2cea  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_2\transcricoes.txt
+843128084f54ae782002f8afc874a94ea078e0cfe4278f96b274f665a3cc24fc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_3\log.txt
+ae2021bcc82a761a4c709770226cbccd2afaf2c6a602e49669204fd02dc28243  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_3\saida.json
+24bea0f59711d70ea5fc459ee3e77f56bc66dd9a1fd3015b4ce79550a100303c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_3\saida.jsonl
+f5dd14e7bbedcd7811a1fddab37148b0ff8a39272d541f3e2c0abedbeea855b8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_3\SHA256SUMS.txt
+c928f635f846f68c7b59d23d02dd38803aac670b461a9b5739b46568e1218a34  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_3\terminal.txt
+ad380fb1c83df79ace95a5ca6882bf5e46bad7f4e4683a26ba3980aaa60d9542  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_3\transcricoes.html
+cd8745170aed7163336227595582a738b07c48e2f434366b295ac6d2f6a3bfda  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_3\transcricoes.txt
+210d9ac77e6c0327f61d8ecd27c7cff1d07e5389186180343a65477f3380bf61  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_4\log.txt
+0eb75fa025f9537cb39c876484491f3f210b116d4f397bb6ca2eb146a956897c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_4\saida.json
+fa6f5487773f564c91f60ee4dd969b3f9a0a974c3b1df264bd0336b6e8ab2401  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_4\saida.jsonl
+fc466fdbdcf349969bc4c2a34119dd57c7591a30f09b59686d911e21d4356274  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_4\SHA256SUMS.txt
+03a3d46d304c55326cb40047850faed334f56661955501c446713c5291ad5b5f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_4\terminal.txt
+0e44091a67b2b766641be5dafb717670554936a55fe599e5afa718f583b4d372  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_4\transcricoes.html
+6baa15628945536cab2cb7e0eaee1a60754884318fbd8a761009ba6f3e2e84e8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44_4\transcricoes.txt
+2465a928693419fd360161e54b63d831c388cf0a7175598bac98c752cfee3963  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44\log.txt
+61a4380fd92431c9c81ba37986ab0492bbe0f438e71373354a80c052b2a803db  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44\saida.json
+82394468564ac0ba08cdfb48b5d99f75b60f46c8b5cc4f27ef6e98973049ae57  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44\saida.jsonl
+f040d64b6189990dc85bcbafd64c5a987aec106b25af453648b235882b29c10d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44\SHA256SUMS.txt
+21ba639917cc12ab8081bcf4234ef20ee2a4951156fa6b982375e083b8a2c8ec  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44\terminal.txt
+ff68ee24a62e57dc5b506821c521a585bc85d0da752ea306d5498d655a1971be  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44\transcricoes.html
+cd6dea46fed0f7caf8b885e532ae66efd85b3d1154d2074922e8d871a270ef21  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h44\transcricoes.txt
+696e39e2c46529121f05448d4e6f553ce95df5197f6f19c48a57bc8e49678d8a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h45\log.txt
+dc9fe38070dcbb922ba570052f2140cff1e2012fa4f6e69630cf2f9079f547fe  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h45\saida.json
+fc25eaaad49eca2f0386a764f0537ed8c3addcbc86d4f31fbc57b0091ee85428  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h45\saida.jsonl
+5f86bb291318146e113273b8bace01f48090bbf5f29a48e852594c3dfb088069  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h45\SHA256SUMS.txt
+e63c8da9ce51ffb181a700364fecb9fa79915adbacf9ae3c34cb4b95c8a71f66  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h45\terminal.txt
+a0010815bb33511b72cc92736f4a951bd50bbd9a9cecce2b1737a8d5f72568c4  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h45\transcricoes.html
+a9d203bba6cbb4bbbd3263d32856eadc313597acfc7f219104b7d2336afbaa65  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h45\transcricoes.txt
+6f406ad202530679b7d43211f2f6d9fba752b7bd4bc62ec89d6071b0af20a498  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h46\log.txt
+3212d42ce1693b8c6c691dc7009b036795b9dc8e4e78fd70b49357f1f69908ca  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h46\saida.json
+ec8b623d729c962f8e4fd550cc5860845bc08d7a3dcd7507186cfaf4908b0094  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h46\saida.jsonl
+3286507b67a4281b51ce71d3f60799afba95744b04200b3b756e5caec6c2f02d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h46\SHA256SUMS.txt
+0df1db415036d7f53ff083c7757779c20bc89b9a59f24b6a739ac853b6fe582a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h46\terminal.txt
+b58d1c17f29db3082e7cb9129cffa6a01fe106e5bf1c904a7108711f4ddc7f96  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h46\transcricoes.html
+311a13b2671ea38698fdde0c989cce8b9688a8afbfd5a0357ed53675778c675d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h46\transcricoes.txt
+a7ec550296637e6b5ff5181dd7d1063cb54561a5aabcaf3a18e8eb4b56b9072d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47_2\log.txt
+c02b8b1a0a592f4965fbf7d7594906f940878528b87a53d5a94c9c41ae7da10d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47_2\saida.json
+dc4a94f6c177e33e2cdc5e4a9b9d0153345c6df674ad72e4b3bb9a9aefdf31ac  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47_2\saida.jsonl
+6debcbc2c82f5420b0b52d8a10858b10c29b58b94b64408b2b31eda48a6a0da2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47_2\SHA256SUMS.txt
+c6c62dea671ea9c939efcdca8c4e492f6c8ec63498de9bfebd7b3c1d879ba7ec  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47_2\terminal.txt
+1ee3c8867c0f482672e294324aff9cb04a495f84778c95603f1b25244b5a23cf  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47_2\transcricoes.html
+34b3a93125e74d287b05224583067fd846282bcda40436cabeec3a386ad334cf  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47_2\transcricoes.txt
+2d411c235d732ee601c9f17fdd865b742cb5bad2286309c61177a6042959f96e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47\log.txt
+69dfa5bdd34437572c672d0202fc6f61fe8ea75070e8a21334a074eda72f3169  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47\saida.json
+5decc42f618196ca062271f53a8490cfc1da971386002fdc04d24f0f9219ec76  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47\saida.jsonl
+e95bc1b820c85efda16a708cf8068681c8256079ab0fd29bf7181c14afa01303  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47\SHA256SUMS.txt
+72cd86ac909fe50d86c9376dda3ee1614826ff8b0b8fb8483e3b01f3106e3484  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47\terminal.txt
+c5ebf7ca578581c2f4a8ce5932bd1a2fc829becc79bed64e724609e0d12036bd  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47\transcricoes.html
+2422eece7cf7ab36fc1cce57b01c6a3902238363124bee9cb1d4cf6766ffa35d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h47\transcricoes.txt
+06ee4fe88a28d9e0e6cc790e7608edd5f7d7c59bcf9d0dfe0e1698308d0fe11c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_2\log.txt
+4bb10ffef6605727897625ba968cdf9a21a64670be6eeed0829bb477b25c6da2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_2\saida.json
+b02f0a68b62502899b14d871a9ff900d0ac8ff12f7faeda7b636fc38825c444b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_2\saida.jsonl
+8ff05da7f9b120d7d277a35528d8de2a136aa3ec078ab1ca8faddd124f7136e5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_2\SHA256SUMS.txt
+50966af4fd90499d333ba09bbbcf42add7b0cfb4c8508ff818c8898d5125fda3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_2\terminal.txt
+b5a5587e77b9464b5fc7073b5136d23441e25776d43f13804ef36ddb9f6fa4c5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_2\transcricoes.html
+0c2a85049648f2d4320fa5cf6b89101b8048e9b9de09d5e1545274add0bb8ceb  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_2\transcricoes.txt
+765ad6235c9c296f0642bb254087fa4ff694da66cda238deef3046da64d9ee08  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_3\log.txt
+b175dc70a2113c9114ea7603f47413a2ddff8de64842ae398e1eaf37caa30d12  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_3\saida.json
+b3a0a346b1aebc02022fdddda78a0a155a16a16b4b7a85d36638c907362a715c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_3\saida.jsonl
+9f5e57020c4cd4c931dcb0b292bca601e0cd4e9ace73566bbfa3181b3e271318  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_3\SHA256SUMS.txt
+bb347bce0b88fc7c45d3e5bb1d3d0bda905fdd1c4e8fc1a2b090d25c7a90b278  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_3\terminal.txt
+9c186a914545ee183bb6e1a6c441b4561f2bf995e86722f1428391e8149219da  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_3\transcricoes.html
+f104e95d7963bd27d20b5a8caf1bf1721e4c4b8daa9cfa6c9673786d0c587b5f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48_3\transcricoes.txt
+5b58c9a57adfb1c68e9a18de184de89535e68adeff3e62b11f5d1642a2e3b6f7  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48\log.txt
+daf48abad64aabca562cccf8aa69b64ad66eb2e48ef5c9bbd79c2cd7988e98c9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48\saida.json
+f3da180f5b57c02707179a91aca0cc8474522e04b298e2f05df57e6fe81b5005  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48\saida.jsonl
+cfa80e5fccfdc25168fade76cd93695ebf84307e0b3d99e1ca8d31d2acfdcfb8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48\SHA256SUMS.txt
+199884e6e31cdf4274be89e5df47643f9898dedc2544aaeb83b964b83e389ff7  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48\terminal.txt
+98fb9807e7649de90437c67b62031845e8f540ffcec7e6649f528d7cf59abf11  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48\transcricoes.html
+9281bafa11ab41faeca99b067db2b2f87c934c727ba3eec5a0293f708d73137c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h48\transcricoes.txt
+678b8007962fb4c2dae7a1b95e6488bf9740cff63ea59b425ca7c1114a1a16d6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_2\log.txt
+9148ee1a4f6654e5965abffd295f179dcce681f98d91b82dbc40636bafebe3cd  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_2\saida.json
+6d71183740faa276769e98168ad23e1b49b2df45184b30ddda6d8679edabf907  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_2\saida.jsonl
+e0370e0d7d10da8e7580d855064178600b2aea6666eff2ee808cf3dcebbad27a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_2\SHA256SUMS.txt
+c4d1edba7f3dc6995a8807368a408934dc9dd7a7130045b4b6705d68f5c334f2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_2\terminal.txt
+60cca0b2974526f25249b53fbeb7f218e92b880efc7205f1edec7b9178b03c6b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_2\transcricoes.html
+a9a7034a16df477284e6f47e92ab4f659eb31e9b246ae768a9d8d2ba3b2c9754  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_2\transcricoes.txt
+a9a564d87f1b68f5107181346357408250cf15ef06cbd367ab26d59d0917a9f0  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_3\log.txt
+7da4c44e611c4c43adcda679bf92d86bc58b5b44de475d5870a2c37f5929fae1  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_3\saida.json
+b6560abf5626d6a7d8bc72b477f3e92d45a8ef01fc722c2138ab987f46f4a113  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_3\saida.jsonl
+bb59640505f9e707c0b7fe872c60bf5bb7e8231e5659844e93476ff3121cce79  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_3\SHA256SUMS.txt
+0b3de87023653b794ed43904b3df33926d592e538f1815c82224ae18d6d53c16  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_3\terminal.txt
+090ed7123f1d7e90518e0ad389bb08988e52f6ba4d285a175318da770f597fda  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_3\transcricoes.html
+a3e105e3d79fca87868726042a54a0ed874eca3aae690fb8f2c3a736616862bb  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49_3\transcricoes.txt
+a805556ed9c3153f84ddbc192bb9d6386fa35427d01215273b5dea2f45d9239d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49\log.txt
+d17d71b533f59e4a739d81192760edb5a081866ec4f6d65b3cb6b2820a9fd203  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49\saida.json
+0dc2e800efcb356dba895fbf1b97d844258979bfd76eab72acf5cd112617decd  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49\saida.jsonl
+61510c9778e450a82c1641087927a879304950b2517095c0dacbc05fd8560309  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49\SHA256SUMS.txt
+5761d3d621b8101dd72cfd5923baf3e11c532e5a0f90d276c81ce2c6d34fb180  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49\terminal.txt
+80835618d243f87a9c3c34a98ea45beeed61452e1ee2ab06327e272911b31a6c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49\transcricoes.html
+f5b1b0f7d42a705c22c5f7e26e085a3adb241894b7ff569c101253a67a02b486  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h49\transcricoes.txt
+ff351f6daa5de2f492448b14de14cb4e039f69742951cb357948c7a48a454e8d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h51\log.txt
+0bccfe4d9c793cea7afca21fab34b646fe19564606a82005a6351926c78f58b2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h51\saida.json
+43b93ee69749c5a70ba527709a8ea04ac0ef6280a1b4b21e58d0ac15994b5ffb  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h51\saida.jsonl
+168d51eacca2e5ad7040df633645680462f470a41231d8731cce95547ec9e76d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h51\SHA256SUMS.txt
+bef0372f74c378011cfb63acb476fba4ac3c5ce471a2248f0cd10748db1f320f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h51\terminal.txt
+ce516968a36eda5ffac1b313d2a26a2f9437fa0833dd4725c140beea8851bbd5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h51\transcricoes.html
+0ba856dd1d1bc34515e84443605fb0cf4d14176c3227b8debc06cee029828bc8  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h51\transcricoes.txt
+7d7e5db5be136f825c954534f870d96b4fce5fb2f561dca542785be7ff029d58  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h53\log.txt
+52b307ac19933226d4c90b3b162a1b468442a3d9bf0438969f5d19309e3da931  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h53\saida.json
+03e1c1a34fe05eade1051cfff6575d1acfcfe780ae2e18cae46840d721ec7160  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h53\saida.jsonl
+a10acbae7d1d1dc80dde827c1b233893cf6129cce3b58b1a182de93288569d0b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h53\SHA256SUMS.txt
+d6edd2e605749cb11f499e1e811e9ba4044d4259428336fc13ba0d5ddd6b1f8a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h53\terminal.txt
+f4e65e40369f9790c3246797b497bbc5f380d1ae674421117bf8a292f78e3374  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h53\transcricoes.html
+3ebe65b733d65066dc464da14c00c81f2999efb94efa9f35f04ae69edb9d92db  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 11h53\transcricoes.txt
+bb2ca5dc36979779b88df7e11340ca32bab5e52f6f827b6095452ebaf8250ea3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h03\log.txt
+7046e1c97ba151e62c96b3e1e42ca454a0c03f28229ecb02fb179ba21a1aae0e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h03\saida.json
+0d935269b8a5353c9cd20945e85472fe636dd927fc4bccdb0f9c67985cea199f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h03\saida.jsonl
+38bfc368db793e4ee7d3ccbc3ec13dfdf8d4852332075e4e4aa51754c34a2d82  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h03\SHA256SUMS.txt
+0bd0908b3a0093d7969f858fb728e6b77d11d4aef14f00079fcea680a1bc8b9c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h03\terminal.txt
+a7da6492761101dd77888b1890e21b1c9a14c8517ae680b902d318f23abc6088  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h03\transcricoes.html
+ca64a3b9938ff8525be6a6556dc433af92222d695a75bb1b5941c2f2047d26cc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h03\transcricoes.txt
+baf1c30804d191cf5184323e871e521bf6e432f97cb7da9f700dcf801928ea41  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h10\log.txt
+e3542841b5844c3557f22e8583d052ed7509d9c73494a0308761b1deb07a92f7  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h10\saida.json
+39f73cafe45b5c06f3a96a5c7cb1b0187d3238d2f0a9efe191cfde8701e501de  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h10\saida.jsonl
+d06030f0b726dcacff5ffa3e33d37399aae9b276c7c5393dbec49e60d18cc776  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h10\SHA256SUMS.txt
+c16b7cd57d0319ba534a5d5ae5914a87199a1f4a8e6eb8229b39c95e5fb7f147  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h10\terminal.txt
+550038b2a4c8f44df8092aaffe6e697458ef4ab9e854aec5e643bcbba9455493  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h10\transcricoes.html
+9e09af0a80c69d302733fb7fae11b73cb325a6798cf8eef1424959083e4f12f2  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h10\transcricoes.txt
+bb955c725afd02a9a4d2fdf06f2d8ccbcb4c8236be1ddd2929126aa12f546ced  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h12\log.txt
+fab3af1694140bc965e9547a99cd65a650aa755376fa3cb531e0b8a05425cad4  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h12\saida.json
+0bdb03bf01c72b7bc30e6ca4b06760f751c22223aa241167eeb296da9a5430c6  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h12\saida.jsonl
+0809f6156968b1dd709d6861ddf7d616acab8b51cb36870167a469c046912c44  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h12\SHA256SUMS.txt
+270ec5874f0e5012d8713219e0a21ad60bc6e9b7b16409d155e68a45aebb99ce  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h12\terminal.txt
+61aeec261e34eb4a6eb962927ac86e74f7a870f562fda78ef6014ff8e9c16edd  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h12\transcricoes.html
+adee4b1285421fbd23705c8b9aebb5f11274f98a8634042e6fcb3a4be797c19c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h12\transcricoes.txt
+8266dfa3dd4bb157a0a6c3eced23604a1955ab20df12952b102ecc79c3956ddc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h13\log.txt
+461b92068c7bbe166a61236e980ee0b1b515bab57ec924e52d2fb907640b5195  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h13\saida.json
+3d001a876b10de492bc51738fbae4094b75082f880622386ad1cfc3178826614  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h13\saida.jsonl
+4811cf53b8ffd79f81ae913fe8f53e256eb0494bdbc68c3e3db8dcee174c0669  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h13\SHA256SUMS.txt
+53531de50568e93706c3fbcdce55d61321c9d9ee7f1a9a07164be77d901f032f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h13\terminal.txt
+9ff1fc24d15203a2467f48419d6bcfe7f28c572558b39e6951d1bfb5a280ec51  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h13\transcricoes.html
+b293b8293d0b66381673c9de4c13cb87f8949a8ca52291a75a30e45a0b698e36  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h13\transcricoes.txt
+3812f37c824a73c2f448783aae399ae79d3ebd0086accbf1df79d4aaab60bc9f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17_2\log.txt
+c56c49b69c68dbb83a6aaa125d2bedc4a4484fca30d5a06879b9e0ad9fe4ca9e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17_2\saida.json
+260f28833edf87584432a48f6fefc1d3a9a3a2da47c739167a522d63686cfa36  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17_2\saida.jsonl
+4c3692db5f1bc763efe1b49c5565dad75657482088798821ad45cb0bfe287365  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17_2\SHA256SUMS.txt
+7c7d01a2a27e4cb93e6ff63e87d71254f366f346fd4db5502a268538248f138d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17_2\terminal.txt
+1a998b64a1a3860804e7e768dff0ce4b1d865f606281b4ac7835879c7b1f995a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17_2\transcricoes.html
+ca2d1b95bf735421dc5c9280896659130342d1239ab70a39119a4fde5315369b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17_2\transcricoes.txt
+f1dff3100f3a488e55edd0f560ad87407b7f2eb3840653f123b7f3e36ed01f28  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17\log.txt
+31562bca6c6f1be21907b3b82919cc6fa5ae29f6c8930e9c84322b21d8ba7aaf  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17\saida.json
+4dd454152373b5aa32cffa392f12944de33a86eaf70d1a24f08a2b3eb4e2b007  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17\saida.jsonl
+c98999a26d7ce70a30e1cb53c0b40f86cca45912175ac63ce101e7631f24e8a3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17\SHA256SUMS.txt
+d825e2f1afc5e114c25bca8dd50f4d18b94cf8b49a6783f5b83ef35ebcda40bf  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17\terminal.txt
+04cc65aedd945bd33817b51765169c93229d8f3b218105367c6be9008bb99a6f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17\transcricoes.html
+dae42c5f4a7293bb13613f6a7d67505de281d242e5b1dd625fb7b4dd2106160a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h17\transcricoes.txt
+39332a29726e635f472a3b8b708962c1bc0253e2a7322f0e5fb67651d15bd907  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20_2\log.txt
+ea5a43d6c9d54f6fa5692584005bcaa4dd02048e8c726e3fba86c0cb05432b89  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20_2\saida.json
+0186717a85938f6dc79659bbfa934f73ae5b672599459e82d1d9457c316b382a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20_2\saida.jsonl
+2ae08d8f4924b7267cb3b450b60c0094bacb1d696712041b232d4ad98029731f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20_2\SHA256SUMS.txt
+9a48d633ea153d7ea99b1e610474a13a42466f0794363f478189de64299d888a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20_2\terminal.txt
+6be687af7cc2f34a9e573468f3d55bdd83855999bac70df9e70f7a00b46d09d0  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20_2\transcricoes.html
+894203490a62dd878506784861958f886548954a27c09f21b7796caf8640fc96  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20_2\transcricoes.txt
+3278cd324f6276566f236c7348334c70ce71b3e69e9606e5e54dcb72caabbee0  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20\log.txt
+9908ede60edc7916410f47a4cd6432f13e36f8fd65505ab6f12ec844e8a04ddb  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20\saida.json
+ab8b924ecc9ee3e516b246469cb7ffc92820714d990a8002dc5cf0752a485286  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20\saida.jsonl
+151be1af0ff5f5b584e91c328767a9a2dee92c6218c68638adebe968011f0a17  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20\SHA256SUMS.txt
+25230f3f221350558ae9ebba9c03ef4db46c2d1371600c495d946356ee14d3da  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20\terminal.txt
+00ca96c20772c8d73450483eab3539c74355c921921a9d5df3845fbf6b070ba5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20\transcricoes.html
+2df6f2c83d71fb274f1288722f1b3314c3e0e58c9b71491ad5f2114878f7305f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h20\transcricoes.txt
+3b8b0f4f2d178f4a960eaccb017f8cf0091f287d4cfbb4ec96972fcc3cf9ea52  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h25\log.txt
+d4e76d1c95afc8ddc45b8d465ff3cab1d893647f19fc9df52822744c9892a62c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h25\saida.json
+594d12ae7ea344963f72978fb65069748d476bde8bdead4a168f71b81aa78a76  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h25\saida.jsonl
+4eec98d114836614e92e0d88239a64a0af6f5276766af7cca894d0220ddadbaf  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h25\SHA256SUMS.txt
+dcce7ad08788093860c86282ba97b45325306a712d00341e1952c920c3b4f654  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h25\terminal.txt
+127ddf43ea59f9b55b43857a588a16d2eb4d9a6672f321c24a4513d5128ff02b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h25\transcricoes.html
+3b787c81ca14d03b651f6424dfd5c8cd8c562ddac44a684c287bf50bc4842f0a  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h25\transcricoes.txt
+55b5cd7a32b8a11c89cb4df42920bd1c2cea23d452cacf9632c795f07b972e10  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h26\log.txt
+fac0a9bb58572e7f81963c67cc7b925dec15cb936d4b66a0b38550bc69f7a236  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h26\saida.json
+cd3a8ab0aa028e2a50552d881f2bd7f94a37af59c60b05bb4288cb0ffd805381  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h26\saida.jsonl
+ac4df9c9896bdf658abc024d85eb458bde3746179ca10d397d76b55f8239b341  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h26\SHA256SUMS.txt
+ce0ab33a0642d96ef2fca9fc5781e071f3c5f81964bc0bb8f0a6c7c8df182173  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h26\terminal.txt
+86bffdb5cafdb73bceecb803b4900da4d2be1bf284aec02550769770c1bbb7cc  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h26\transcricoes.html
+ce61550451ad57f11c6cd60d222b04c0effa20053e221198f0d91754368666ec  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h26\transcricoes.txt
+8cedc2311ad5ab64b3e4f252b58a8d734ea714db9b51cb89584f8cf066f18347  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31_2\log.txt
+5cf47e1622271504785affe4750e83f2a6c40af9eaa08b3037848f4b25e4f26f  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31_2\saida.json
+b32c0b2a4eaf13a42d8b76adc912ea94d6f5d6639860db768eaa495b84056925  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31_2\saida.jsonl
+c1940bba26aab62b21017643e494d9a292db8a9e02905ed254a669c4ee03f10b  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31_2\SHA256SUMS.txt
+852519b6247d2238c3974d6a10d3ceda33e9fb2ebf8a3ec1300beca09cbdd87d  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31_2\terminal.txt
+c01e6643cc38176e01ffa57113132b2c6dcc5db8df4b1cd94afbcc5aaff58574  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31_2\transcricoes.html
+09cc9ce2ff3d59b4e4f514e5da1392021ee51e09e6b7b4839d98dfec1d7446f5  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31_2\transcricoes.txt
+78adfcb2a04b6737c1c78d5fe0d742c398be79eb9197a59206cfd338130f9fd9  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31\log.txt
+ed0eb89bb0d73d1cb5307b874f4c8d88f78203abefe0c7a786ebc9f31efb3cc3  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31\saida.json
+2fef48a0670574729a0b150d106fbd790f4e13f333d7aa0a76b7bdfe4fbb19e1  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31\saida.jsonl
+a8b6870aa388bcf70f9babfb4946d75afb8875d935d013b1f0791c52cb1c7447  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31\SHA256SUMS.txt
+c1a8c960992ce670e9543c6880db06191584dc4628e5fadf2f35943dc4dfc898  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31\terminal.txt
+e3e9362df307754575ff7780a9121e7998399a14889402c5ee89ad93e15a8874  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31\transcricoes.html
+398d6cfcc4de4404080530b022bdf690c7f4abda153f3cd890ed3cc9ecb3d15e  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\J6\saida-2026-11-28 as 12h31\transcricoes.txt
+938827430b9d1b9a7896fe1408c5ce9e932731556e12fa7263a67ef912ca863c  docs\especialista\whisper\testes\evidencias\O1-R3\aparelho\rodar-restantes.log
+cdaa34a685a61010976b43460984234b688f508e69d37af673370fa2d487eae4  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\LiveTextCommitter.kt
+e8205dfb50a2545b9ee123ce0e08496a9660b01929241acb53cf1d722c51a17c  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperActivity.kt
+4cd4086c48f48dd23d8f2c780befd63c4787e26f8199566513b68f88dba78756  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperApresentacaoObservador.kt
+a6bd05f76bfb78ad5b367ac0452d6db01df37a078d75d32aaabbeba7e7983699  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperApresentacaoRegistro.kt
+ba61e17e602db1aaad9c0fbd82b5098727fe2988e9900b307bb076840a8a2c42  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperBackendDisponibilidade.kt
+b4e2c078c7870f95078b87d8fe4de4f98c3a49897e3e6d3537f244287ab0edbd  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperHybridDecision.kt
+c0b1708e3facfbde65946b1955381913d47c350e4e07018a035b672424395786  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperJobLifecycle.kt
+38d26732f8447efbf7e572d1f0b0176897848f5eabeb573fc30c6d6e13b46a98  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperJobService.kt
+a05478daeb97737ed82d515f4fe895e99137137eac95f2b333e485b1d707a6ed  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperJobTerminalSink.kt
+662c42aa76f71a80a8b582793d3cab30c4b4c2e9697a12e9567adf408668450f  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperLiveRecusaPolicy.kt
+cc8c1998f937a2d4137415ca390e50547685e186733a3a495f6bd1e625fef816  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNative.kt
+e22ea142f1b7e74f383d81adc24df0b7bc1803c183733ace0e7def54ad157dd2  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuAceiteReceipt.kt
+381fd311ba0fdf7f15ad01c4b936cd63493a0a05465241493e1106ae3a3971a5  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuDerivados.kt
+a5a3cc3825c7e34d4a580f3cf3c6a8d861acd4ba3782dfebcf10d91b77b4b45f  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuDialogoPromocao.kt
+aa3bef183779c5aba7f0a7449be4ccbe81f3dced1e3757718a2b7e733ed6b2ec  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuFalha.kt
+20854e8c79a54367e199072af8d3d7b49775ca45a354afc9046b48c77b0c6f3d  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuFloatInstalador.kt
+05143bae710d1e6d83e02cab62349a356cc553e0a46ce289604e506554be9a3c  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuFloatPacote.kt
+bed1c0c3275d834ed3a1dae9b84e5fa339ca1f0feaf7849081d57ac218e1c563  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuFloatPacotes.kt
+4f4a0d506e5fe1b215c6993dff2ea98dded3c9c5c4e4eec56b87d6254652ca0f  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuFloatQuant.kt
+500111b0cd07430cb63f36476fe0e139199cc5143ed89f15244983e8b4ae2035  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuIdentidade.kt
+bf6e1519efd24b8bd9d61925c1c1cd894d61e5cbd1d785e7ed73e4fca09de545  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuInstalador.kt
+f9066ff9bd88b31f14eacd03bc85caaa04baa2b8922f6a31d5d19ee187cdaeb1  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuModelos.kt
+d5c996d576ce838e20e41a67d34282ff9794b7e0744d1e982013e5b70358db69  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuOferta.kt
+e37a2dddd2391718d31ff2b1ad576e9af1e325f143dd28e612d41129e58defa4  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuPacoteQuant.kt
+31337e7d5d6ba3d074dafbc7143476ea216add94d2e30717b1ac799671b5eb1a  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuPromocao.kt
+803708b6d3bd2a32762ecf7ecc807e3b2bfa051998800a6d7cae531a7b7a5c57  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuQuant.kt
+85b9db578a82c1131cc88e6d57a4b3a6d49281a936ab8b7f973cbfa2c6e890ff  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuSnapshot.kt
+c43afbeb03fb234b30076646bc1aad092daa2329fa29443b6d80e1e89f53a4f1  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperNpuWrapperI16.kt
+cccb07240af7087298a4320f9ae75af2838cb4b0f50ed0293ae5ef3cf9ce4eff  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtAdmission.kt
+267be6bbfba14a311536c15d6ab2ac62d62746e1736349777fa1c97385b3aecf  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtAtomicFileStore.kt
+e37e08ecf23f7c2a3b77e320bc602364a02a34ffbc0ce33e6768abb5cb6f411f  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtDownloadOwner.kt
+c4ed272e4ae26a3f7b6f4906b6f7ad6183a427e04828f15ca7ca761ca9600d01  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtFeedbackDireto.kt
+2e18e30ad06c099faf2010f7011c04abfdb261e6b878edc985ee7cbcaa58da9e  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtFrontend.kt
+9987b0c791bb8ead3e0e05d792b933951b786916889416c2e4783c0288927c36  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtGeneration.kt
+419918d3d7b5a484f303ca6e711666e4308713513927ee47d929bcd1e79cee47  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtGenerationConfig.kt
+cee88bfefdecb49f817738245bbaa6639fd4c21545bc1f7fae00c21ed4a2b254  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHtpAdmissao.kt
+8969b72ace4bbdd05e842163604f9c41d2c2729fecfe3c2ad6866bb149de1ba9  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHtpBackend.kt
+063ee77d6988f1bacae73e633224fda0fe4310cb4eb53b043aa1968daf68858b  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHtpContrato.kt
+a3ad0b056943e2b0e530a414039ea19b487b1466d56afe59daa3794db888bf5a  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHtpConversao.kt
+448e407fe0bd8048f5cb442bcb8e3903af444f878d00fe2f753d10657d86df80  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHtpFloatBackend.kt
+eb9b669d55b09e72dea7a793056c799fceb7f1ea726f470cb44eab40364f6e96  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHtpLoopBackend.kt
+2be5be087026870896c3797296c732218c7022c61554da3faab7b618338ecb89  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHtpRota.kt
+67ba3a8de5f1839a753819eb586f868d9c75c74c87d9e997e5fb1afff6233c65  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHtpSessoesOrt.kt
+7cf291021954f3c1293f1c48def5c04b1d065e9eee8c444af5521ec6872553f8  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHtpSmallBackend.kt
+aedda33824806901686da95cc5d30c082a1f49ccc3a3fbba4e28ec5eb6f0ef2a  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtHybridBackend.kt
+ac731e1e37eafadf736783ded219cb9534dc61827e763010280506159121c9b6  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtLiveSegments.kt
+9dfdaa40aebcdc3e8128b1fc0596e360c3e5da9b0cd5d002f5f847c2b7de6b54  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtMediaConverter.kt
+f6e4b9282962d4568cea43dbb5a4ec13a62b4f08707f94815eb42b0772f12e73  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtMelFilters.kt
+402f71358daefc4cb7614bc41651a9c19899cf971776562c2cb354425202a980  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtModelCatalog.kt
+98fa430533cbb8e7f997dff56967b2b3bf0235c354b0286b43724ef8c85401b5  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtModelDownload.kt
+e2ee3a304cc5fef7cfe9a7d7f9017ef4daf6d5b936df6257bf6e614b3ebb36f2  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtModelPackage.kt
+6f046c798738170315f71f432a01dd6453efc266991bbcc3e2b2192b79ed0842  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtNpuPacote.kt
+5e16d79b345bb7daaf5cecc3fcdd67da0b5ddf6e2cf975772630432eada1992b  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtPackageDecision.kt
+c99e70d9baaec1b700a7ebee2dec0dad42937e752afb0afa744df489e623593d  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtPackageFlow.kt
+d5e7c918b7a0aad601ef26ff05b140683a66ffd83f39bf1f892c652186e0878c  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtPackageInstaller.kt
+c9e2faa88caea7800c27ba01147decfa980622dbe6522f23711b66d52db9077d  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtPcm.kt
+ec3ef7428ee991beb8b0df7f90b9679866d5eac0929a7bc6267157afd7230c91  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtPorta.kt
+445784f251540189859a97664d556f3f467e037a8534b53783121c93010902bf  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtPrompt.kt
+bccc66f5fc6c304a8b40389f9dd677b0cf2f4e87237dd07373a92ab75034c094  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtRoute.kt
+1f34289137799f0c1b6c3b7f881117f52757bb197ad724ab031548ee16c0b673  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtSegments.kt
+52ae9fc6390b851aba14bc4938f46214124f2c8e26a57a026db0291c72bf1b88  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtSelecao.kt
+8cd44761642db0a4f9bbaf843977147b78c058134289093df69594bd52cda74d  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtSelection.kt
+025a48780ff264a4a6d7f0264fe0d2d21561b4b4e0b66354d1cfe4985fc4dedf  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtSession.kt
+b48e7efbb8124eaf77471e44963ccea645b339fbe2973e0f4dc3c1595e689a17  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtSessionCache.kt
+6eb86b5ef41b83ca205fd4fcde86e7ea628d2da0a3607e7a47f339499404bcaa  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtStagePolicy.kt
+14a3489e3b50badfe535d0684a5f4884f07148dbc8ec673367f8d99cdcb5fe3f  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtTerminalSink.kt
+77f74fbc63efec8c8f0cfa1f98ab714bad23c59c3e2a704763a93ad41288e41f  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtTextMerge.kt
+e01cb92edb9bfba16bbb58c1e41d336189307378ee2d2c83eece604b2edb5d27  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtTokenizer.kt
+8177c68eae2d0224a0207e945e3e633d109f683d73dab47231d9c68095b64e03  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtTranscriber.kt
+93897adf3bcc536a6106dbb4877854ada0a53c696654ef3c82f8c40edc7a5356  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtTranscriptionProducer.kt
+6bcc6bcb815626c0d2722e5c46ffbc241d28fa11669a565dc59c57ef023d9e6c  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperOrtWav.kt
+a9f013719ae96f203344a6f21ba487adc66bc46104bf147e15454d4d581bb5e7  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperResultParser.kt
+c143ac25b04239391bd085d08f89b3e8ed0130c2110e4150eb6299e5f65119d0  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperResumo.kt
+13022173b1447fbd0f021f5841eb5fd1b0de9dc4207399380fb587d5924cab45  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperSaidaSessao.kt
+629172aa8209ac5dbe99ac3f2ad4fba3991f69ceb97f5021876e287cd1b58ae3  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperSelectors.kt
+10c2415d8718ce5bb7bd162cde622c24df3b20dcaeff022647b755ad0cd3e26d  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\java\br\gov\sp\pcsp\launcher\WhisperSessionController.kt
+84ef1f891d40dcc68b26b26691f86db2808c786ce6fa6dd5092465ee879964b4  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\main\loader-prod\br\gov\sp\pcsp\launcher\WhisperLabSeams.kt
+e1014f589a9b2322115bb1f91e5ec8bc72dab59d29902b1cbe86d99b3d4dfc83  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\test\java\br\gov\sp\pcsp\launcher\WhisperResumoComposicaoO1R1Test.kt
+cc85eb814bbeba1e5b12a9cbee7620fdb098b2c31c888f21a22e4df4a515473f  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\app\src\whisperlab\java\br\gov\sp\pcsp\launcher\WhisperLabSeams.kt
+7c5a56f62933d0c66d03b584338abaea61e04267c17ea70e87ad112ae291107e  docs\especialista\whisper\testes\evidencias\O1-R3\baseline\MODULE-MAP.md
+1d04c3d40afd8cf970eefe693cc046d7a2006d16638cdd92f173a193b39a9dee  docs\especialista\whisper\testes\evidencias\O1-R3\consolidar.ps1
+a8b1114485c66782257f7d5fc7cccfaa6bc77524cd1216a65d05b12025b318e9  docs\especialista\whisper\testes\evidencias\O1-R3\gates\build-lab-apk.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\gates\build-lab-apk.log.err
+88103e6d54e515266fee2dc53e44d40a14cda5442adbfe4874e0e390ba3d6860  docs\especialista\whisper\testes\evidencias\O1-R3\gates\build-lab-testapk.log
+59dd697f2897e806a40fa89f51e89f8101502c6153f1f4baa4921c426ecf65e2  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g1-test.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g1-test.log.err
+1dd3bfdb400a04f522127e699d45fa9af586a8e36b8b70141a44bcb0a6405999  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g1-totais.txt
+c0c24f11e34ee1322ada7f49b486ed848796f594b1e2deab986230046a3e4cfa  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g2-lint.log
+2069d6a7fc83d9bc3c747e49ac17e951efd57ddd755865036f28b50fd3d9352b  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g2-lint.log.err
+e3649a476ea9e684525c50e6d7a4f4b6fe970103fdcc2fa522fa4cc94906b9d1  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g3-assemble.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g3-assemble.log.err
+b2cf44b8cdfab60fc0faa3c3b79b7e721596d12099a883eaa6dc98f4d11550bd  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g4-assemble-lab.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g4-assemble-lab.log.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g5-harness.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g5-harness.log.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g6-modulemap.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\gates\g6-modulemap.log.err
+f3f8d6f7585568795a85d4a34b5604bbab724c7892d546365d92e35ec3e242f2  docs\especialista\whisper\testes\evidencias\O1-R3\gates\gates.exit
+b5a6d0b8edd9db1f22f13f3ab556587aac844aba028143efe04f9fe1a9b851c1  docs\especialista\whisper\testes\evidencias\O1-R3\gates\gates.fim
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\gates\run-gates.err
+5d986080254dfd798a8b80494cf2b61ec9859cb0037a794e0488bb76fae35390  docs\especialista\whisper\testes\evidencias\O1-R3\gates\run-gates.out
+dd33f3622d92f3a0b2eca0eedbabaf39a1bff034735ac577c4b284bb491a86e7  docs\especialista\whisper\testes\evidencias\O1-R3\gerar-manifesto.ps1
+b825179ac8b3a9c69cc812eea8b02287488553d58a6d479ddb13ee9ec57de137  docs\especialista\whisper\testes\evidencias\O1-R3\gerar-patch.ps1
+904be84f67e595043e5e1031bf8d1548bcc64eba06a6d52a09cc3c080283614b  docs\especialista\whisper\testes\evidencias\O1-R3\git-status-antes.txt
+b0ee6e08d779121c75db40344570160417aa76624eeca3b496bfb1fa5628873c  docs\especialista\whisper\testes\evidencias\O1-R3\git-status-depois.txt
+cc08e62112609695b19016a63686cc581ecd0b2631b4938d0a2b4f99ca8c1571  docs\especialista\whisper\testes\evidencias\O1-R3\INDEX.md
+a7933f6ac394ecb86a1c705a764bc9f4dd3d887dc4fa3b8c7b6f3815c3fd1bfc  docs\especialista\whisper\testes\evidencias\O1-R3\matriz-aceite-O1.csv
+b232f63f187886e125391afa7f8cce1143ec19815347f9d9401368a70f2c8020  docs\especialista\whisper\testes\evidencias\O1-R3\o1r3-checks.ps1
+ab5343f7045502c4f2edbad9ac04eb905b3c8f6df43af2a712eb959bca6116bf  docs\especialista\whisper\testes\evidencias\O1-R3\o1r3-checks.txt
+5ba84ced73c2e80d8670d8eb9021e6e6cb9ba0930aae1acec50fa685ab3921f5  docs\especialista\whisper\testes\evidencias\O1-R3\o1r3-ledger.jsonl
+c7ece25bdd42f90dbdaab1cd8ba7840c787b32e6fb7d206b360711fae72fe5bb  docs\especialista\whisper\testes\evidencias\O1-R3\patch-proprio.diff
+0198563de7fa02a7febb642c377804a59532c541ce0b85f6bdc72217480ecf39  docs\especialista\whisper\testes\evidencias\O1-R3\pull-device.ps1
+253db9f7ee952e9f44948bfc78dc4b5bd6a149f54ad5d0f1ce31eabae45e2e4f  docs\especialista\whisper\testes\evidencias\O1-R3\red\01-red-focal.log
+8056b29a12f56c167cd3cebb0139a9c368ebab2717e291ac792ad90475c97fe2  docs\especialista\whisper\testes\evidencias\O1-R3\red\01-red-focal.log.err
+0fb6489e9a95e2755e1c0691036066e34e1bd4dae89d7c7b5bf6dc780a95939a  docs\especialista\whisper\testes\evidencias\O1-R3\red\01-red-totais.txt
+0b5e4199f4e3430760dee44aeb96043d3a09117fe933c85e9fcdf306d3e20f47  docs\especialista\whisper\testes\evidencias\O1-R3\red\02-green-focal.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\red\02-green-focal.log.err
+5d10c27b8680ae7b974daf6f232fca0c709ed422f2a33dc5f9ca4ca15f81f7ec  docs\especialista\whisper\testes\evidencias\O1-R3\red\02-green-totais.txt
+0ce2cfce49fff1dd7d0283921a967de0e6ca588ea0ce2bfe17728369609c6fb3  docs\especialista\whisper\testes\evidencias\O1-R3\red\03-green-focal-b2fix.log
+d15f53e8af00c78b256e5d6ed6e948047e7988a59eafcfa046ae649157286eec  docs\especialista\whisper\testes\evidencias\O1-R3\red\04-green-focal-b2fix2.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\rodar-restantes.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs\especialista\whisper\testes\evidencias\O1-R3\rodar-restantes.out
+842b9ef8f9f4d2935889469333ca2245af8c1593f6d93bbcedf328b64a7eb17d  docs\especialista\whisper\testes\evidencias\O1-R3\rodar-restantes.ps1
+f10f9144108041ff9b0e53ae9238134ad5dfebf312ddabf8c09e22cc733a9a7f  docs\especialista\whisper\testes\evidencias\O1-R3\run-gates.ps1
+742cd02cd5ec18cab5bf145aae88ef3342d5186b95ee5a7a3d6c71d407cb37fc  docs\especialista\whisper\testes\relatorios\RELATORIO-WHISPER-CORRECAO-O1-R3.md

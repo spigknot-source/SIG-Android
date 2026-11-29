@@ -1,0 +1,17 @@
+# Granite Lab — E7 R60: triagem técnica W8A8, só no PC
+
+Primeiro crie `todo_write`: identificar o runtime e o caminho W8A8, escolher operadores reais, testar o contrato no host e fechar o parecer de viabilidade. **F10 · tentativa `E7-R60-20261126` · zero ADB.** Leia o [parecer R59](<../pareceres/PARECER-E7-R59-20261126.md>), a [atribuição ARM64 R51](<../evidencias/E7-R51/E7-R51-ATRIBUICAO.md>) e o [plano E7, etapa 4](<../planejamento/PLANO-E7-OTIMIZACAO-EDITOR-20261125.md#L37-L40>). Use a raiz nova `D:/Projetos/granite-lab/build/E7-R60-resultados-20261126/`. EXTENDED fica encerrado nesta campanha; BASIC/6T é o controle. Não repita a matriz R59 nem abra ALL ou 8T. Não instale APK, execute no aparelho, altere o Lab de referência ou toque no SIG de produção.
+
+## 1. Identifique o caminho real antes de exportar
+
+- Sele o APK/ORT do controle E6-R23, AAR e bibliotecas ARM64 pertinentes por origem, versão e SHA-256. Para o `MatMulNBits` W8/blk128 efetivo, documente o contrato de `accuracy_level`, default sem atributo, requisitos de ativação/packing/shape, condições de dispatch e fallback no código correspondente ao binário pinado. Separe o que o build comprova do que a fonte upstream apenas sugere. Nomes, strings, suporte do SoC e aceitação da flag **não** provam kernel selecionado.
+- Cruze o traço R51 com o grafo original selado e selecione **até dois** `MatMulNBits` do corpo representativos, registrando nome, K/N, packing, escalas e motivo da escolha. Não inclua `lm_head`; não reexporte o editor completo. Se não houver caminho plausível e verificável para W8/blk128 no binário pinado, bloqueie em vez de testar outro runtime como se fosse o controle.
+
+## 2. Prova focal no host e proposta de testemunho ARM64
+
+- Se tecnicamente viável, compare somente o default e uma configuração candidata por operador, usando os mesmos pesos, escalas, entrada e forma. Use ativações reais de desenvolvimento só se a captura for íntegra e comprovadamente for a entrada daquele nó; embeddings não substituem ativações intermediárias. Se só houver fixture sintética determinística, rotule o teste como contrato, não paridade real. Verifique shape/dtype/finitude, hashes e diferenças numéricas (máxima e normalizada, com tolerância fixada antes da execução); guarde comando, versão, fixtures, negativos e resultados. Host x86 não prova ganho, paridade ou execução do mesmo kernel em ARM64. Não rode F01 nem proponha adoção com base nesse teste.
+- Especifique um testemunho ARM64 **futuro** que diferencie despacho efetivo e fallback usando o runtime pinado, com controle positivo/negativo, custo de instrumentação fora da medida e critério de parada. Se depender de build instrumentado, declare o delta e não confunda seus tempos com os do binário original. Sem método concreto para observar o despacho, feche como bloqueado. Não exporte 280 projeções, não gere APK de campo e não peça janela nesta rodada. O limiar prospectivo da trilha é ≥20% no forward frente à melhor CPU, com qualidade, ciclo e memória preservados; micrografo e host não avaliam esse gate.
+
+## Entrega
+
+Classifique `viavel_para_sonda_focal` ou `bloqueado` e cite as evidências e a condição de parada. CPU-2F arquivado; sem ADB, NPU/HTP, Vulkan, E8/E9 ou Whisper. Relatório obrigatório inclusive se bloqueado: `D:/Projetos/SIG/docs/especialista/granite/relatorios/E7-R60-RELATORIO.md`; evidências em `evidencias/E7-R60/`; JSON schema v3 validado com `FormatChecker` e manifesto SHA-256 com o JSON na primeira linha e o Markdown coberto. **Compilado ≠ testado com dublês ≠ medido no Android.**

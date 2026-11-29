@@ -115,7 +115,8 @@ class WhisperOrtTranscriberTest {
     @Test
     fun `cancelamento antes do compute nao inventa texto`() {
         val backend = WhisperOrtFakeBackend(listOf(listOf(65, WhisperOrtPrompt.END_OF_TEXT)))
-        val result = transcriber().transcribe(backend, FloatArray(16_000) { 0.1f }) { true }
+        // R02: nomear `isCancelled` (trailing ligaria em `onPartialText`).
+        val result = transcriber().transcribe(backend, FloatArray(16_000) { 0.1f }, isCancelled = { true })
         assertEquals(WhisperOrtOutcome.CANCELLED, result.outcome)
         assertEquals(0, backend.encodeCalls)
         assertEquals("", result.text)

@@ -58,6 +58,17 @@ object WhisperOrtPrompt {
     fun portugueseWithTimestamps(): IntArray =
         intArrayOf(START_OF_TRANSCRIPT, LANGUAGE_PT, TRANSCRIBE)
 
+    /** Prefixo temporal para idiomas explícitos; null indica opção não suportada. */
+    fun forLanguageWithTimestamps(languageCode: String, transcribeTokenId: Int): IntArray? {
+        val token = when (languageCode) {
+            "pt" -> LANGUAGE_PT
+            "en" -> LANGUAGE_FIRST
+            "es" -> 50_262
+            else -> return null
+        }
+        return intArrayOf(START_OF_TRANSCRIPT, token, transcribeTokenId)
+    }
+
     /** Prefixo temporal para um id de idioma já resolvido. */
     fun forLanguageWithTimestamps(languageTokenId: Int): IntArray {
         require(languageTokenId in LANGUAGE_FIRST..LANGUAGE_LAST) {

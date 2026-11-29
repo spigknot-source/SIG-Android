@@ -1,0 +1,600 @@
+{
+  "integridade": {
+    "manifesto_ok": 90,
+    "manifesto_failed": [],
+    "manifesto_missing": [],
+    "not_in_manifest": [
+      "SELO-R133.json",
+      "comum/LISTA-SHA-EV.json",
+      "comum/MANIFESTO-R133.sha256",
+      "comum/SIDECAR-R133.json"
+    ],
+    "selo_mismatches": {}
+  },
+  "espelho_r132": {
+    "wt": {
+      "exists": true,
+      "selo_sha": "b66061b75c8c6155844c5fcec16236e175a0649d4d0ce3581dfea08962113606",
+      "manifest_ok": 67,
+      "manifest_fail": 0
+    },
+    "sig": {
+      "exists": false
+    }
+  },
+  "git": {
+    "head_wt": "bbd97febc4ed8620e3b7f654421b7fd37f5a44af",
+    "tree_wt": "23480bd7d9bf6c6c326d44943c0a8bea6bbb1e64",
+    "main_is_ancestor_of_a9b1877": true,
+    "a9b1877_is_ancestor_of_head": true,
+    "diff_stat_79711e0": "79711e0c07759475a814a91b328b80cb20173d1b R133/T01-T02: contador de orcamento, baseline correta da 82 e B1-B6/N1/N2/N4/N5 com vermelho na base\n\n .gitattributes                                     |   9 +-\n MODULE-MAP.md                                      |   2 +\n .../br/gov/sp/pcsp/launcher/DownloadPlanDialog.kt  |  17 +\n .../br/gov/sp/pcsp/launcher/WhisperActivity.kt     |  52 +-\n .../br/gov/sp/pcsp/launcher/WhisperNpuDerivados.kt |  27 ++\n .../sp/pcsp/launcher/WhisperNpuDialogoPromocao.kt  | 162 +++++++\n .../br/gov/sp/pcsp/launcher/WhisperNpuFalha.kt     | 109 +++++\n .../sp/pcsp/launcher/WhisperNpuFloatInstalador.kt  |  24 +-\n .../gov/sp/pcsp/launcher/WhisperNpuFloatPacotes.kt | 124 +++--\n .../br/gov/sp/pcsp/launcher/WhisperNpuPromocao.kt  |  37 +-\n .../br/gov/sp/pcsp/launcher/WhisperNpuSnapshot.kt  |  96 +++-\n .../gov/sp/pcsp/launcher/WhisperOrtHtpAdmissao.kt  |  52 +-\n .../br/gov/sp/pcsp/launcher/WhisperOrtHtpRota.kt   | 220 +++++++--\n .../br/gov/sp/pcsp/launcher/WhisperOrtRoute.kt     |  32 +-\n .../gov/sp/pcsp/launcher/WhisperOrtSessionCache.kt |  82 +++-\n .../launcher/WhisperOrtTranscriptionProducer.kt    |  41 +-\n .../gov/sp/pcsp/launcher/WhisperNpuPromocaoTest.kt |   8 +-\n .../sp/pcsp/launcher/WhisperNpuR132ProdutorTest.kt |  28 +-\n .../sp/pcsp/launcher/WhisperNpuR132SnapshotTest.kt |  22 +-\n .../br/gov/sp/pcsp/launcher/WhisperNpuR133Test.kt  | 538 +++++++++++++++++++++\n .../sp/pcsp/launcher/WhisperOrtHtpFallbackTest.kt  |   6 +-\n .../launcher/WhisperOrtProducerCapacidadeTest.kt   |   4 +-\n .../evidencias-rodada132-2026-11-22/SELO-R132.json | 104 ++++\n .../T01/BASELINE-ANTES-R132.json                   |  57 +++\n .../T01/BASELINE-DEPOIS-INSTALL.json               |  57 +++\n .../T01/BASELINE-FINAL.json                        |  57 +++\n .../T01/INSUMOS-R132.json                          | 261 ++++++++++\n .../T01/RUNNER-PROVA-R132.json                     |  57 +++\n .../T01/disjuntor/whisper_ort_htp-antes.xml        |   6 +\n .../T01/disjuntor/whisper_ort_htp-celula.xml       |   7 +\n .../T01/disjuntor/whisper_ort_htp-readback.xml     |   7 +\n .../T01/disjuntor/whisper_ort_htp-restaurado.xml   |   6 +\n .../T01/prova-host/INSTALL-R132-2.json             |  43 ++\n .../T01/prova-host/INSTALL-R132-3.json             |  43 ++\n .../T01/prova-host/INSTALL-R132.json               |  43 ++\n .../T01/prova-host/PINOS-APK-R132.json             |  26 +\n .../T01/prova-host/POSITIVO-R132.json              |  29 ++\n .../T01/prova-host/PROVA-HOST-RECUSAS-R132.json    |  20 +\n .../instrument-testDebugUnitTest.log               |   2 +\n .../T01/sonda/SONDA-R132.json                      |  38 ++\n .../sonda/logcat-threadtime-pid-5b145eb6371c.log   |  62 +++\n .../T01/sonda/recibo-15440.json                    |  12 +\n .../T02/DISJUNTOR-R132.json                        |  41 ++\n .../T02/gate/TEST-RESULTS-SHA.txt                  | 180 +++++++\n .../T02/gate/gate-host.log                         | 117 +++++\n .../T03/PARES-R132.json                            | 221 +++++++++\n .../T03/S06-small-migracao/SESSAO.json             |  51 ++\n .../S06-small-migracao/logcat-threadtime-pid.log   | 127 +++++\n .../T03/S06-small-migracao/recibo.jsonl            |  24 +\n .../T03/S06-small-migracao/stdout-instrument.log   |  41 ++\n .../T03/S07-small-npu/SESSAO.json                  |  48 ++\n .../T03/S07-small-npu/logcat-threadtime-pid.log    | 126 +++++\n .../T03/S07-small-npu/recibo.jsonl                 |  32 ++\n .../T03/S07-small-npu/stdout-instrument.log        |  23 +\n .../T03/S08-tiny-final/SESSAO.json                 |  63 +++\n .../T03/S08-tiny-final/logcat-threadtime-pid.log   | 208 ++++++++\n .../T03/S08-tiny-final/recibo.jsonl                |  40 ++\n .../T03/S08-tiny-final/stdout-instrument.log       |  23 +\n .../T03/S09-base-final/SESSAO.json                 |  63 +++\n .../T03/S09-base-final/logcat-threadtime-pid.log   | 184 +++++++\n .../T03/S09-base-final/recibo.jsonl                |  22 +\n .../T03/S09-base-final/stdout-instrument.log       |  23 +\n .../T04/A-v2-hibrido/BRACO.json                    | 112 +++++\n .../T04/A-v2-hibrido/logcat-threadtime-pid.log     | 110 +++++\n .../T04/A-v2-hibrido/recibo-sessao.json            |  61 +++\n .../T04/A-v2-hibrido/stdout-instrument.log         |  23 +\n .../T04/B-v3-sem-pref/BRACO.json                   | 112 +++++\n .../T04/B-v3-sem-pref/logcat-threadtime-pid.log    | 180 +++++++\n .../T04/B-v3-sem-pref/recibo-sessao.json           |  61 +++\n .../T04/B-v3-sem-pref/stdout-instrument.log        |  23 +\n .../T04/C-v3-hibrido/BRACO.json                    | 112 +++++\n .../T04/C-v3-hibrido/logcat-threadtime-pid.log     | 110 +++++\n .../T04/C-v3-hibrido/recibo-sessao.json            |  61 +++\n .../T04/C-v3-hibrido/stdout-instrument.log         |  23 +\n .../T04/D-cpu-explicita/BRACO.json                 | 112 +++++\n .../T04/D-cpu-explicita/logcat-threadtime-pid.log  | 110 +++++\n .../T04/D-cpu-explicita/recibo-sessao.json         |  61 +++\n .../T04/D-cpu-explicita/stdout-instrument.log      |  23 +\n .../T04/E-oferta-turbo/BRACO.json                  | 112 +++++\n .../T04/E-oferta-turbo/logcat-threadtime-pid.log   | 112 +++++\n .../T04/E-oferta-turbo/recibo-sessao.json          |  61 +++\n .../T04/E-oferta-turbo/stdout-instrument.log       |  23 +\n .../T04/MATRIZ-TURBO-R132.json                     | 230 +++++++++\n .../T04/P-preparo-v3/BRACO.json                    |  33 ++\n .../T04/P-preparo-v3/recibo-sessao.json            |   1 +\n .../T04/P-preparo-v3/stdout-instrument.log         |  23 +\n .../T05/EVENTOS-R132.jsonl                         |  24 +\n .../T05/NOTA-LEDGER.md                             |  24 +\n .../comum/LISTA-SHA-EV.json                        | 342 +++++++++++++\n .../comum/MANIFESTO-R132.sha256                    |  67 +++\n .../comum/RELATORIO-WHISPER-NPU-RODADA132.md       | 176 +++++++\n .../comum/RELATORIO-WHISPER-NPU-RODADA132.txt      | 176 +++++++\n .../comum/SIDECAR-R132.json                        | 236 +++++++++\n .../T01/ADENDO-R132-NA-EV-R133.md                  | 165 +++++++\n .../T01/baseline/BASELINE-ANTES-R133.json          | 231 +++++++++\n .../T01/baseline/installed-execout.txt             |   8 +\n .../T01/baseline/whisper-execout.xml               |   5 +\n .../T02/FOCAL-t5-erro-compilacao.log               |  94 ++++\n .../T02/GATE-tentativa1-2-falhas.log               | 104 ++++\n .../T02/PAR-DE-LAB-build.log                       | 218 +++++++++\n .../T02/RESUMO-T02-R133.json                       |  87 ++++\n .../T02/VERMELHO-NA-BASE-a9b1877.log               | 102 ++++\n .../T05/AUTORIZACAO-2026-11-22-2302.txt            |   1 +\n .../T05/EVENTOS-R133.jsonl                         |  20 +\n scripts/whisper-lab-instalar.py                    | 357 +++++++++++++-\n scripts/whisper-lab-orcamento.py                   | 415 ++++++++++++++++\n scripts/whisper-lab-r133-baseline.py               | 434 +++++++++++++++++\n 107 files changed, 9311 insertions(+), 150 deletions(-)",
+    "diff_stat_91fdebe": "91fdebe1ea9f75a4314150f0fff960f04241d012 R133/T03-T04: celulas de aceite no PJA110 com token por tentativa e logcat por job\n\n .../br/gov/sp/pcsp/launcher/WhisperNpuR133Apoio.kt | 189 ++++++\n .../pcsp/launcher/WhisperNpuR133CapacidadeTest.kt  | 722 +++++++++++++++++++++\n .../sp/pcsp/launcher/WhisperNpuR133FalhaTest.kt    | 408 ++++++++++++\n .../sp/pcsp/launcher/WhisperNpuR133ParesTest.kt    | 678 +++++++++++++++++++\n .../gov/sp/pcsp/launcher/WhisperNpuR133T03Test.kt  | 350 ++++++++++\n .../sp/pcsp/launcher/WhisperNpuR133TurboTest.kt    | 676 +++++++++++++++++++\n .../evidencias-rodada133-2026-11-22/SELO-R133.json | 114 ++++\n .../T01/PINOS-APK-R133.json                        |  16 +\n .../T01/PROVA-HOST-R133.json                       |  51 ++\n .../T01/diff-runner-nao-commitado.patch            |  13 +\n .../T02/COMMIT-T02-pelo-hook.log                   |  90 +++\n .../T02/RESUMO-T02-R133.json                       |  26 +-\n .../T05/EVENTOS-R133.jsonl                         |   2 +\n .../comum/LISTA-SHA-EV.json                        |  92 +++\n .../comum/MANIFESTO-R133.sha256                    |  17 +\n .../comum/RELATORIO-WHISPER-NPU-RODADA133.md       | 215 ++++++\n .../comum/RELATORIO-WHISPER-NPU-RODADA133.txt      | 215 ++++++\n .../comum/SIDECAR-R133.json                        |  44 ++\n .../relatorios/RELATORIO-WHISPER-NPU-RODADA133.md  | 215 ++++++\n .../relatorios/RELATORIO-WHISPER-NPU-RODADA133.txt | 215 ++++++\n scripts/whisper-lab-instalar.py                    |   2 +-\n scripts/whisper-lab-orcamento.py                   |  24 +-\n 22 files changed, 4365 insertions(+), 9 deletions(-)",
+    "diff_stat_3ea0918": "3ea09188d36792f35cda6973646f6c0e556e6833 R133/T03-T04: corrige a guarda de rota dos pares, o dialogo do NPU e o rollback\n\n .../sp/pcsp/launcher/WhisperNpuR133ParesTest.kt    |  4 ++\n .../gov/sp/pcsp/launcher/WhisperNpuR133T03Test.kt  | 65 ++++++++++++++++------\n 2 files changed, 51 insertions(+), 18 deletions(-)",
+    "diff_stat_bbd97fe": "bbd97febc4ed8620e3b7f654421b7fd37f5a44af R133/T05: ledger completo (17 Gradle) no fecho e selo reselado\n\n .../evidencias-rodada133-2026-11-22/SELO-R133.json   | 20 +++++++++++++-------\n .../T05/EVENTOS-R133.jsonl                           |  4 ++++\n .../comum/LISTA-SHA-EV.json                          |  8 ++++----\n .../comum/MANIFESTO-R133.sha256                      |  6 +++---\n .../comum/RELATORIO-WHISPER-NPU-RODADA133.md         |  6 +++---\n .../comum/RELATORIO-WHISPER-NPU-RODADA133.txt        |  6 +++---\n .../comum/SIDECAR-R133.json                          |  6 +++---\n .../relatorios/RELATORIO-WHISPER-NPU-RODADA133.md    |  6 +++---\n .../relatorios/RELATORIO-WHISPER-NPU-RODADA133.txt   |  6 +++---\n 9 files changed, 39 insertions(+), 29 deletions(-)"
+  },
+  "ledger": {
+    "total_lines": 81,
+    "summary": {
+      "(None, 'gradle', None, None)": 19,
+      "(None, None, None, None)": 38,
+      "(None, 'apk', None, None)": 5,
+      "(None, 'sessao', None, None)": 19
+    },
+    "events_compact": [
+      {
+        "seq": 1,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 2,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 3,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 4,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 5,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 6,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 7,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "recurso": "gradle"
+      },
+      {
+        "recurso": "apk"
+      },
+      {
+        "seq": 8,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 9,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 10,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "recurso": "gradle"
+      },
+      {
+        "seq": 11,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 12,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 13,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 14,
+        "recurso": "apk"
+      },
+      {},
+      {
+        "seq": 15,
+        "recurso": "apk"
+      },
+      {},
+      {
+        "seq": 16,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 17,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 18,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 19,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 20,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 21,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 22,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 23,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 24,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 25,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 26,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 27,
+        "recurso": "apk"
+      },
+      {},
+      {
+        "seq": 28,
+        "recurso": "apk"
+      },
+      {},
+      {
+        "seq": 29,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 30,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 31,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 32,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 33,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "recurso": "sessao",
+        "motivo": "teto base de sessao esgotado (14) e nenhuma autorizacao registrada no ledger antes do uso"
+      },
+      {
+        "recurso": "sessao"
+      },
+      {
+        "seq": 34,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 35,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 36,
+        "recurso": "sessao"
+      },
+      {},
+      {
+        "seq": 37,
+        "recurso": "gradle"
+      },
+      {},
+      {
+        "seq": 38,
+        "recurso": "gradle"
+      },
+      {}
+    ]
+  },
+  "baselines": {
+    "antes_apk": null,
+    "antes_validade": {
+      "acao": "seguir",
+      "ok": true,
+      "problemas": []
+    },
+    "inst1_validade": {
+      "acao": "seguir",
+      "ok": true,
+      "problemas": []
+    },
+    "final_validade": {
+      "acao": "seguir",
+      "ok": true,
+      "problemas": []
+    },
+    "antes_prefs": null,
+    "final_prefs": null,
+    "final_npu_same_as_antes": true,
+    "inst1_same_as_antes_prefs": true,
+    "baseline_depois_install_files": [
+      "BASELINE-depois-install-1.json"
+    ]
+  },
+  "sessions": {
+    "T03/fumaca-tentativa1": {
+      "recibo_lines": 1,
+      "pids": [
+        "16582"
+      ],
+      "tokens": [
+        "r133-sessao-016-19ab349a"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 1
+      },
+      "logcat": {
+        "exists": true,
+        "lines": 165,
+        "pids": [
+          "16582"
+        ],
+        "pid_match": true,
+        "token_hits": 2,
+        "ort_rota_pedida": 0,
+        "ort_rota_efetiva": 0,
+        "htp_open_lines": 0
+      }
+    },
+    "T03/fumaca-tentativa2": {
+      "recibo_lines": 2,
+      "pids": [
+        "18492"
+      ],
+      "tokens": [
+        "r133-sessao-018-c37efffd"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 2
+      },
+      "logcat": {
+        "exists": true,
+        "lines": 165,
+        "pids": [
+          "18492"
+        ],
+        "pid_match": true,
+        "token_hits": 2,
+        "ort_rota_pedida": 1,
+        "ort_rota_efetiva": 1,
+        "htp_open_lines": 0
+      }
+    },
+    "T03/S1-tentativa1": {
+      "recibo_lines": 1,
+      "pids": [
+        "21284"
+      ],
+      "tokens": [
+        "r133-sessao-021-059d8ec2"
+      ],
+      "apks": [],
+      "tipos": {
+        "null": 1
+      },
+      "logcat": {
+        "exists": false
+      }
+    },
+    "T03/S1-tentativa2": {
+      "recibo_lines": 4,
+      "pids": [
+        "29303"
+      ],
+      "tokens": [
+        "r133-sessao-035-2682b098"
+      ],
+      "apks": [],
+      "tipos": {
+        "null": 4
+      },
+      "logcat": {
+        "exists": false
+      }
+    },
+    "T03/S2": {
+      "recibo_lines": 2,
+      "pids": [
+        "22120"
+      ],
+      "tokens": [
+        "r133-sessao-022-1450d888"
+      ],
+      "apks": [],
+      "tipos": {
+        "FP16": 1,
+        "W8A16": 1
+      },
+      "logcat": {
+        "exists": false
+      }
+    },
+    "T03/S3": {
+      "recibo_lines": 2,
+      "pids": [
+        "22824"
+      ],
+      "tokens": [
+        "r133-sessao-023-8b4e6b6c"
+      ],
+      "apks": [],
+      "tipos": {
+        "null": 2
+      },
+      "logcat": {
+        "exists": false
+      }
+    },
+    "T04/capacidade-tentativa1": {
+      "recibo_lines": 11,
+      "pids": [
+        "30422"
+      ],
+      "tokens": [
+        "r133-sessao-036-fdf6ff11"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 11
+      },
+      "logcat": {
+        "exists": true,
+        "lines": 1605,
+        "pids": [
+          "30422"
+        ],
+        "pid_match": true,
+        "token_hits": 42,
+        "ort_rota_pedida": 6,
+        "ort_rota_efetiva": 6,
+        "htp_open_lines": 8
+      }
+    },
+    "T04/falha-isolada": {
+      "recibo_lines": 8,
+      "pids": [
+        "28019"
+      ],
+      "tokens": [
+        "r133-sessao-033-355b9804"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 8
+      },
+      "logcat": {
+        "exists": true,
+        "lines": 835,
+        "pids": [
+          "28019"
+        ],
+        "pid_match": true,
+        "token_hits": 20,
+        "ort_rota_pedida": 5,
+        "ort_rota_efetiva": 5,
+        "htp_open_lines": 7
+      }
+    },
+    "T04/pares-base": {
+      "recibo_lines": 14,
+      "pids": [
+        "26037"
+      ],
+      "tokens": [
+        "r133-sessao-030-dd757901"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 14
+      },
+      "logcat": {
+        "exists": true,
+        "lines": 1931,
+        "pids": [
+          "26037"
+        ],
+        "pid_match": true,
+        "token_hits": 42,
+        "ort_rota_pedida": 21,
+        "ort_rota_efetiva": 21,
+        "htp_open_lines": 9
+      }
+    },
+    "T04/pares-small-tentativa1": {
+      "recibo_lines": 4,
+      "pids": [
+        "26654"
+      ],
+      "tokens": [
+        "r133-sessao-031-a196e634"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 4
+      },
+      "logcat": {
+        "exists": false
+      }
+    },
+    "T04/pares-small-tentativa2": {
+      "recibo_lines": 14,
+      "pids": [
+        "27408"
+      ],
+      "tokens": [
+        "r133-sessao-032-c67edc57"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 14
+      },
+      "logcat": {
+        "exists": true,
+        "lines": 1947,
+        "pids": [
+          "27408"
+        ],
+        "pid_match": true,
+        "token_hits": 42,
+        "ort_rota_pedida": 21,
+        "ort_rota_efetiva": 21,
+        "htp_open_lines": 9
+      }
+    },
+    "T04/pares-tiny-tentativa1": {
+      "recibo_lines": 4,
+      "pids": [
+        "23232"
+      ],
+      "tokens": [
+        "r133-sessao-024-77a26d0f"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 4
+      },
+      "logcat": {
+        "exists": false
+      }
+    },
+    "T04/pares-tiny-tentativa2": {
+      "recibo_lines": 14,
+      "pids": [
+        "24908"
+      ],
+      "tokens": [
+        "r133-sessao-029-5db3e932"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 14
+      },
+      "logcat": {
+        "exists": true,
+        "lines": 1914,
+        "pids": [
+          "24908"
+        ],
+        "pid_match": true,
+        "token_hits": 42,
+        "ort_rota_pedida": 21,
+        "ort_rota_efetiva": 21,
+        "htp_open_lines": 9
+      }
+    },
+    "T04/turbo-v3-tentativa1": {
+      "recibo_lines": 4,
+      "pids": [
+        "28830"
+      ],
+      "tokens": [
+        "r133-sessao-034-a5ef6957"
+      ],
+      "apks": [
+        "b7789f07f857"
+      ],
+      "tipos": {
+        "null": 4
+      },
+      "logcat": {
+        "exists": true,
+        "lines": 168,
+        "pids": [
+          "28830"
+        ],
+        "pid_match": true,
+        "token_hits": 2,
+        "ort_rota_pedida": 1,
+        "ort_rota_efetiva": 1,
+        "htp_open_lines": 0
+      }
+    }
+  },
+  "autorizacoes": {
+    "AUTORIZACAO-2026-11-22-2302.txt": "Autorizo +2 Gradle e +2 APKs (recomendado)",
+    "AUTORIZACAO-2026-11-23-0039.txt": "Autorizo tudo, e o aparelho ja esta online\nhorario: 2026-11-23T00:39:00-03:00 (America/Sao_Paulo)\nresposta a: pergunta \"Como prosseguir?\" da sessao R133 (rumo = Retomar T03/T04)"
+  }
+}
