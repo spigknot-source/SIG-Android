@@ -16,6 +16,9 @@ class FfmpegActivity : AppCompatActivity() {
         setContentView(R.layout.activity_ffmpeg)
 
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
+        findViewById<View>(R.id.button_convert_video).setOnClickListener {
+            startActivity(Intent(this, FfmpegConvertVideoActivity::class.java))
+        }
         findViewById<View>(R.id.button_cut_media).setOnClickListener {
             startActivity(Intent(this, FfmpegCutActivity::class.java))
         }
